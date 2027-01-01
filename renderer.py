@@ -71,7 +71,7 @@ def probe_best_h264_encoder(ffmpeg_exe: str) -> Tuple[str, List[str], str]:
     ]
     fallback: Tuple[str, List[str], str] = (
         "libx264",
-        ["-c:v", "libx264", "-preset", "superfast", "-crf", "16", "-profile:v", "high", "-level", "4.2", "-bf", "0", "-pix_fmt", "yuv420p"],
+        ["-c:v", "libx264", "-preset", "superfast", "-crf", "14", "-x264-params", "qpmin=10:ipratio=1.05", "-profile:v", "high", "-level", "4.2", "-bf", "0", "-pix_fmt", "yuv420p"],
         "FFmpeg libx264 + 零重编码静帧复用",
     )
 
@@ -598,13 +598,14 @@ class RenderManager:
 
             if use_ffmpeg and ffmpeg_exe:
                 # Flatten timeline into exact ordered Capture Tasks: (task_id, seg_idx, t_ms, repeat, label)
-                # Static `hold` segments capture ONLY 1 frame instead of hundreds of identical frames!
+                # Static segments (`hold`, `intro_hold`, `outro_black`) capture ONLY 1 frame!
                 tasks: List[Tuple[int, int, float, int, str]] = []
                 for seg_idx, seg in enumerate(segments):
                     seg_type = seg["type"]
                     seg_frames = int(seg["frames"])
                     seg_label = seg.get("label") or f"片段 {seg_idx + 1}/{len(segments)}"
-                    if seg_type == "hold":
+                    is_static = bool(seg.get("static")) or seg_type in ("hold", "intro_hold", "outro_black")
+                    if is_static:
                         tasks.append((len(tasks), seg_idx, float(seg["durationMs"]), seg_frames, seg_label))
                     else:
                         for fi in range(seg_frames):
@@ -738,7 +739,7 @@ class RenderManager:
 
                     timescale = fps * 1000
                     x264_fallback = [
-                        "-c:v", "libx264", "-preset", "superfast", "-crf", "16",
+                        "-c:v", "libx264", "-preset", "superfast", "-crf", "14", "-x264-params", "qpmin=10:ipratio=1.05",
                         "-profile:v", "high", "-level", "4.2", "-bf", "0", "-pix_fmt", "yuv420p",
                     ]
                     active_enc_args = list(codec_args)
@@ -795,7 +796,8 @@ class RenderManager:
                         if not entries:
                             continue
                         seg_frames = sum(int(e[1]) for e in entries)
-                        if seg["type"] == "hold" and len(entries) == 1 and seg_frames >= fps:
+                        is_static_seg = bool(seg.get("static")) or seg["type"] in ("hold", "intro_hold", "outro_black")
+                        if is_static_seg and len(entries) == 1 and seg_frames >= fps:
                             fname = entries[0][0]
                             full_secs, rem_frames = divmod(seg_frames, fps)
                             # Encode 1 single 1-second GOP clip for this static hold!
@@ -910,7 +912,7 @@ class RenderManager:
                     seg_type = seg["type"]
                     seg_frames = int(seg["frames"])
                     seg_label = seg.get("label") or f"片段 {seg_idx + 1}/{len(segments)}"
-                    if seg_type == "hold":
+                    if bool(seg.get("static")) or seg_type in ("hold", "intro_hold", "outro_black"):
                         primary.cdp.eval_js(f"window.__exportApi.seekSegment({seg_idx}, {seg['durationMs']})")
                         shot = primary.cdp.call("Page.captureScreenshot", {"format": "jpeg", "quality": 95})
                         primary.cdp.eval_js(f"window.__exportApi.encodeFrame({json.dumps(shot['data'])}, {seg_frames})")

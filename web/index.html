@@ -771,7 +771,7 @@
       0%   { transform: scale(1);     animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
       30%  { transform: scale(0.955); animation-timing-function: linear; }
       68%  { transform: scale(0.955); animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
-      100% { transform: scale(1); }
+      94%, 100% { transform: scale(1); }
     }
 
     .bc-stinger {
@@ -852,13 +852,13 @@
       0%   { transform: translate3d(-110%, 0, 90px) rotateY(22deg);  animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
       30%  { transform: translate3d(0%, 0, 0px) rotateY(0deg);       animation-timing-function: linear; }
       68%  { transform: translate3d(0%, 0, 0px) rotateY(0deg);       animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
-      100% { transform: translate3d(-112%, 0, 140px) rotateY(-18deg); }
+      94%, 100% { transform: translate3d(-114%, 0, 140px) rotateY(-18deg); }
     }
     @keyframes stingerDoorRight {
       0%   { transform: translate3d(110%, 0, 90px) rotateY(-22deg);  animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
       30%  { transform: translate3d(0%, 0, 0px) rotateY(0deg);       animation-timing-function: linear; }
       68%  { transform: translate3d(0%, 0, 0px) rotateY(0deg);       animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
-      100% { transform: translate3d(112%, 0, 140px) rotateY(18deg); }
+      94%, 100% { transform: translate3d(114%, 0, 140px) rotateY(18deg); }
     }
 
     /* 3D Perspective Studio Floor Grid & Volumetric Spotlight */
@@ -1106,6 +1106,121 @@
     }
 
     /* =====================================================================
+       OPENING TITLE BUMPER ("校园体育新闻" 3s HOLD) & SLOW FADE-TO-BLACK OUTRO
+       ===================================================================== */
+    .bc-intro-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 38;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background:
+        radial-gradient(62% 58% at 50% 42%, rgba(225, 6, 0, 0.24), transparent 68%),
+        radial-gradient(48% 50% at 84% 16%, rgba(245, 132, 38, 0.18), transparent 65%),
+        radial-gradient(48% 52% at 14% 86%, rgba(59, 130, 246, 0.16), transparent 66%),
+        linear-gradient(135deg, #0a0f1c 0%, #05070e 52%, #0c1324 100%);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .bc-intro-overlay.visible {
+      opacity: 1;
+      visibility: visible;
+    }
+    .intro-facets {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(112deg, transparent 22%, rgba(255, 255, 255, 0.032) 22.15%, transparent 22.35%),
+        linear-gradient(112deg, transparent 74%, rgba(255, 255, 255, 0.04) 74.15%, transparent 74.35%),
+        repeating-linear-gradient(-35deg, transparent 0px, transparent 28px, rgba(255, 255, 255, 0.018) 28px, rgba(255, 255, 255, 0.018) 29px);
+    }
+    .intro-top-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 5px;
+      background: linear-gradient(90deg, #E10600 0%, #F58426 48%, #3b82f6 100%);
+    }
+    .intro-card-core {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 46px 76px;
+      border-radius: 20px;
+      corner-shape: squircle;
+      background: linear-gradient(160deg, rgba(16, 22, 36, 0.78) 0%, rgba(7, 10, 18, 0.86) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      box-shadow: 0 32px 72px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+    .intro-kicker {
+      font-family: "MotorsportNum", "SourceHanSansCN", sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 4.5px;
+      text-transform: uppercase;
+      color: #fbbf24;
+      background: rgba(245, 132, 38, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.34);
+      padding: 5px 18px;
+      border-radius: 99px;
+    }
+    .intro-main-title {
+      margin: 0;
+      font-family: "BroadcastDisplay", "SourceHanSansCN", sans-serif;
+      font-size: 82px;
+      font-weight: 400;
+      letter-spacing: 12px;
+      padding-left: 12px;
+      line-height: 1.08;
+      background: linear-gradient(180deg, #ffffff 20%, #dbe4f0 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 8px 26px rgba(0, 0, 0, 0.55));
+    }
+    .intro-accent-rule {
+      width: 260px;
+      height: 3.5px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, transparent 0%, #E10600 22%, #ffffff 50%, #F58426 78%, transparent 100%);
+    }
+    .intro-subtitle {
+      font-size: 18px;
+      font-weight: 400;
+      letter-spacing: 3.2px;
+      color: rgba(226, 232, 240, 0.88);
+    }
+    .intro-meta-stamp {
+      margin-top: 6px;
+      font-family: "MotorsportNum", "SourceHanSansCN", sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 2.2px;
+      color: rgba(148, 163, 184, 0.85);
+    }
+    .bc-blackout-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 60;
+      background: #000000;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .bc-blackout-overlay.active {
+      visibility: visible;
+    }
+
+    /* =====================================================================
        AUTHENTIC F1 TV CLASSIFICATION BOARD (NO FORCED VERTICAL STRETCHING)
        ===================================================================== */
     .f1-tv-board {
@@ -1152,8 +1267,8 @@
       min-height: 0;
       border-bottom: 1px solid rgba(255, 255, 255, 0.055);
       background: rgba(11, 15, 24, 0.56);
-      animation: rowSlideIn 0.56s cubic-bezier(0.16, 1, 0.3, 1) both;
-      animation-delay: calc(var(--i, 0) * 38ms);
+      animation: rowSlideIn 0.46s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation-delay: calc(var(--i, 0) * 28ms);
     }
     .f1-tv-row:nth-child(even) {
       background: rgba(22, 29, 44, 0.42);
@@ -1291,8 +1406,8 @@
       border-radius: 99px;
       background: linear-gradient(90deg, var(--team-color, #E10600), rgba(255, 255, 255, 0.85));
       transform-origin: left;
-      animation: barGrow 0.68s var(--ease-out) both;
-      animation-delay: calc(var(--i, 0) * 40ms + 110ms);
+      animation: barGrow 0.52s var(--ease-out) both;
+      animation-delay: calc(var(--i, 0) * 28ms + 80ms);
     }
     .f1-tv-row.is-leader .f1-tv-fill {
       background: linear-gradient(90deg, var(--team-color, #E10600) 0%, color-mix(in srgb, var(--team-color, #E10600) 76%, #ffffff) 100%);
@@ -1588,8 +1703,8 @@
         linear-gradient(180deg, rgba(14, 19, 32, 0.92) 0%, rgba(8, 12, 20, 0.88) 100%);
       overflow: hidden;
       box-shadow: 0 16px 36px rgba(0, 0, 0, 0.38);
-      animation: cardPopIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
-      animation-delay: calc(var(--i, 0) * 65ms);
+      animation: cardPopIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation-delay: calc(var(--i, 0) * 52ms);
     }
     .tv-match-card.is-featured {
       border-color: color-mix(in srgb, var(--theme-accent, #E10600) 42%, rgba(255, 255, 255, 0.16));
@@ -2141,6 +2256,7 @@
           <span style="font-size:12.5px;color:var(--muted);" id="currentSlideLabel">准备就绪</span>
         </div>
         <div class="stage-toolbar-right">
+          <button class="btn btn-subtle btn-sm" onclick="previewIntroOutro()">🎬 预览片头片尾</button>
           <button class="btn btn-subtle btn-sm" onclick="enterFullscreen()">⛶ 画布全屏</button>
         </div>
       </div>
@@ -2193,6 +2309,22 @@
           </footer>
 
           <div class="bc-progress-rail"><div class="bc-progress-fill" id="bcProgressFill"></div></div>
+
+          <!-- Opening Broadcast Title Card ("校园体育新闻" 3s Hold) -->
+          <div class="bc-intro-overlay" id="bcIntroOverlay">
+            <div class="intro-facets"></div>
+            <div class="intro-top-bar"></div>
+            <div class="intro-card-core">
+              <div class="intro-kicker">CAMPUS SPORTS WEEKLY · BROADCAST EDITION</div>
+              <h1 class="intro-main-title">校园体育新闻</h1>
+              <div class="intro-accent-rule"></div>
+              <div class="intro-subtitle">过去一周国内外热门体育赛事精选播报</div>
+              <div class="intro-meta-stamp" id="introMetaStamp">SPORTS CENTER · 16:9 FULL HD</div>
+            </div>
+          </div>
+
+          <!-- Ending Slow Fade-to-Black Overlay -->
+          <div class="bc-blackout-overlay" id="bcBlackoutOverlay"></div>
 
           <!-- Cross-Sport Full-Canvas 3D Metallic Broadcast Stinger Overlay -->
           <div class="bc-stinger" id="bcStinger">
@@ -2282,7 +2414,7 @@
 
         <label class="switch-label" style="font-size:12.5px;color:#334155;">
           <input type="checkbox" id="exportOpeningCheck" checked onchange="updateExportEstimate()" />
-          <span>片头包含首个赛事的 3D 金属转场开场</span>
+          <span>包含 3 秒「校园体育新闻」片头、3D 金属开场与结尾缓慢黑场</span>
           <span id="exportEstBadge" style="margin-left:auto;color:var(--primary);font-weight:700;">—</span>
         </label>
 
@@ -2658,6 +2790,67 @@
         isTransitioning = false;
         if (autoPlayTimer) restartAutoPlayCycle();
       }, 2530);
+    }
+
+    function previewIntroOutro() {
+      if (!sportsData || isTransitioning) return;
+      stopAutoPlay();
+      isTransitioning = true;
+      const intro = document.getElementById("bcIntroOverlay");
+      const black = document.getElementById("bcBlackoutOverlay");
+      const stamp = document.getElementById("introMetaStamp");
+      if (stamp && sportsData.generated_at) {
+        stamp.textContent = `SPORTS CENTER · ${sportsData.generated_at.slice(0, 10)}`;
+      }
+      black.classList.remove("active");
+      black.style.opacity = "0";
+      black.style.transition = "";
+      intro.style.opacity = "1";
+      intro.style.transform = "";
+      intro.style.transition = "";
+      intro.classList.add("visible");
+      showToast("正在预览：3 秒「校园体育新闻」片头 → 3D 入场 → 结尾缓慢黑场");
+
+      setTimeout(() => {
+        const nextSlide = SLIDES[currentSlideIdx];
+        const canvasEl = document.getElementById("broadcastCanvas");
+        const stinger = document.getElementById("bcStinger");
+        const logoMeta = SPORT_LOGOS[nextSlide.sportKey] || SPORT_LOGOS.f1;
+        stinger.style.setProperty("--stinger-color", logoMeta.color);
+        stinger.style.setProperty("--stinger-glow", nextSlide.glow || "rgba(225, 6, 0, 0.28)");
+        document.getElementById("stingerEmblem").innerHTML = `<img src="${logoMeta.logo}" alt="${esc(logoMeta.title)}" />`;
+        document.getElementById("stingerTitle").textContent = logoMeta.title;
+        document.getElementById("stingerSub").textContent = logoMeta.sub;
+        stinger.classList.remove("playing");
+        canvasEl.classList.remove("stinger-active");
+        void stinger.offsetWidth;
+        canvasEl.classList.add("stinger-active");
+        stinger.classList.add("playing");
+
+        setTimeout(() => {
+          intro.classList.remove("visible");
+          paintStageContent(false);
+        }, 1480);
+
+        setTimeout(() => {
+          stinger.classList.remove("playing");
+          canvasEl.classList.remove("stinger-active");
+          setTimeout(() => {
+            black.classList.add("active");
+            black.style.transition = "opacity 1.6s cubic-bezier(0.4, 0, 0.2, 1)";
+            requestAnimationFrame(() => { black.style.opacity = "1"; });
+            setTimeout(() => {
+              black.style.transition = "opacity 0.5s ease";
+              black.style.opacity = "0";
+              setTimeout(() => {
+                black.classList.remove("active");
+                black.style.transition = "";
+                isTransitioning = false;
+              }, 520);
+            }, 2200);
+          }, 2500);
+        }, 2380);
+      }, 3000);
     }
 
     function replayCurrent() {
@@ -3532,7 +3725,7 @@
       const ids = getSelectedExportSlideIds();
       const holdSec = Number(document.getElementById("exportHoldSelect").value) || 8;
       const opening = document.getElementById("exportOpeningCheck").checked;
-      let totalSec = 0;
+      let totalSec = 3.0 + 1.6 + 1.0; // 3s opening title + 1.6s slow blackout + 1s black tail
       let pageCount = 0;
       let prevSport = null;
       let prevSlideId = null;
@@ -3546,13 +3739,13 @@
           pageCount++;
           if (prevSport === null) {
             if (opening) totalSec += 2.5;
-            else totalSec += 0.76;
+            else totalSec += 1.3;
           } else if (prevSport !== slide.sportKey) {
             totalSec += 2.5;
           } else if (prevSlideId !== slide.id) {
-            totalSec += 0.92;
+            totalSec += 1.2;
           } else {
-            totalSec += 0.86;
+            totalSec += 1.15;
           }
           totalSec += holdSec;
           prevSport = slide.sportKey;
@@ -3846,7 +4039,8 @@
             });
           }
 
-          // 2. Build deterministic broadcast timeline
+          // 2. Build deterministic broadcast timeline:
+          //    [3.0s "校园体育新闻" Intro Hold] -> [Opening Transition] -> [All Slides] -> [1.6s Slow Blackout] -> [1.0s Black Tail]
           segments = [];
           activeSegIdx = -1;
           stingerSwapped = false;
@@ -3855,6 +4049,17 @@
           let prevPage = 0;
 
           const msToFrames = ms => Math.max(1, Math.round((ms / 1000) * targetFps));
+
+          // Always start from Frame 0 with a rock-solid 3.0s "校园体育新闻" opening title hold!
+          segments.push({
+            type: "intro_hold",
+            static: true,
+            durationMs: 3000,
+            frames: Math.round(3 * targetFps),
+            toSlide: -1,
+            toPage: 0,
+            label: "片头停顿 · 校园体育新闻（3秒）",
+          });
 
           for (const id of reqIds) {
             const sIdx = SLIDES.findIndex(s => s.id === id);
@@ -3868,9 +4073,9 @@
                   segments.push({
                     type: "stinger",
                     durationMs: 2500,
-                    swapAtMs: 1620,
+                    swapAtMs: 1480,
                     frames: msToFrames(2500),
-                    fromSlide: -1,
+                    fromSlide: -2,
                     fromPage: 0,
                     toSlide: sIdx,
                     toPage: p,
@@ -3878,19 +4083,20 @@
                   });
                 } else {
                   segments.push({
-                    type: "entrance",
-                    durationMs: 760,
-                    frames: msToFrames(760),
+                    type: "intro_exit",
+                    durationMs: 1300,
+                    swapAtMs: 360,
+                    frames: msToFrames(1300),
                     toSlide: sIdx,
                     toPage: p,
-                    label: `${slide.name}${pageTag} · 入场`,
+                    label: `${slide.name}${pageTag} · 片头过渡入场`,
                   });
                 }
               } else if (prevSport !== slide.sportKey) {
                 segments.push({
                   type: "stinger",
                   durationMs: 2500,
-                  swapAtMs: 1620,
+                  swapAtMs: 1480,
                   frames: msToFrames(2500),
                   fromSlide: prevSlideIdx,
                   fromPage: prevPage,
@@ -3901,9 +4107,9 @@
               } else if (prevSlideIdx !== sIdx) {
                 segments.push({
                   type: "same_sport",
-                  durationMs: 920,
+                  durationMs: 1200,
                   swapAtMs: 220,
-                  frames: msToFrames(920),
+                  frames: msToFrames(1200),
                   fromSlide: prevSlideIdx,
                   fromPage: prevPage,
                   toSlide: sIdx,
@@ -3913,9 +4119,9 @@
               } else {
                 segments.push({
                   type: "same_slide",
-                  durationMs: 860,
+                  durationMs: 1150,
                   swapAtMs: 200,
-                  frames: msToFrames(860),
+                  frames: msToFrames(1150),
                   fromSlide: prevSlideIdx,
                   fromPage: prevPage,
                   toSlide: sIdx,
@@ -3926,6 +4132,7 @@
 
               segments.push({
                 type: "hold",
+                static: true,
                 durationMs: Math.round(holdSec * 1000),
                 frames: Math.round(holdSec * targetFps),
                 toSlide: sIdx,
@@ -3939,6 +4146,28 @@
             }
           }
 
+          if (prevSlideIdx >= 0) {
+            segments.push({
+              type: "outro_fade",
+              durationMs: 1600,
+              frames: msToFrames(1600),
+              fromSlide: prevSlideIdx,
+              fromPage: prevPage,
+              toSlide: prevSlideIdx,
+              toPage: prevPage,
+              label: "片尾退场 · 缓慢黑场",
+            });
+            segments.push({
+              type: "outro_black",
+              static: true,
+              durationMs: 1000,
+              frames: Math.round(1 * targetFps),
+              toSlide: prevSlideIdx,
+              toPage: prevPage,
+              label: "片尾黑场收尾",
+            });
+          }
+
           const totalFrames = segments.reduce((acc, s) => acc + s.frames, 0);
           return { codec: chosenCodec, totalFrames, segments };
         },
@@ -3947,13 +4176,130 @@
           const seg = segments[segIdx];
           const canvasEl = document.getElementById("broadcastCanvas");
           const stinger = document.getElementById("bcStinger");
+          const introEl = document.getElementById("bcIntroOverlay");
+          const blackEl = document.getElementById("bcBlackoutOverlay");
+          const headerEl = document.getElementById("bcHeader");
           const headerLeft = document.getElementById("bcHeaderLeft");
           const body = document.getElementById("bcBody");
           const isNewSeg = activeSegIdx !== segIdx;
 
+          if (seg.type === "intro_hold") {
+            if (isNewSeg) {
+              activeSegIdx = segIdx;
+              stinger.classList.remove("playing");
+              canvasEl.classList.remove("stinger-active");
+              blackEl.classList.remove("active");
+              blackEl.style.opacity = "0";
+              const stamp = document.getElementById("introMetaStamp");
+              if (stamp && sportsData && sportsData.generated_at) {
+                stamp.textContent = `SPORTS CENTER · ${sportsData.generated_at.slice(0, 10)}`;
+              }
+              introEl.style.opacity = "1";
+              introEl.style.transform = "";
+              introEl.classList.add("visible");
+              await waitPaint();
+            }
+            return;
+          }
+
+          if (seg.type === "intro_exit") {
+            let didSwap = isNewSeg;
+            if (isNewSeg) {
+              activeSegIdx = segIdx;
+              stingerSwapped = tMs >= seg.swapAtMs;
+              stinger.classList.remove("playing");
+              canvasEl.classList.remove("stinger-active");
+              blackEl.classList.remove("active");
+              blackEl.style.opacity = "0";
+              headerEl.style.opacity = "";
+              headerLeft.style.opacity = "";
+              headerLeft.style.transform = "";
+              body.style.opacity = "";
+              body.style.transform = "";
+              currentSlideIdx = seg.toSlide;
+              currentPage = seg.toPage;
+              paintStageContent(false);
+              const stamp = document.getElementById("introMetaStamp");
+              if (stamp && sportsData && sportsData.generated_at) {
+                stamp.textContent = `SPORTS CENTER · ${sportsData.generated_at.slice(0, 10)}`;
+              }
+            }
+            if (tMs < seg.swapAtMs) {
+              const k = Math.min(1, tMs / seg.swapAtMs);
+              const ease = k * k * (3 - 2 * k);
+              introEl.classList.add("visible");
+              introEl.style.opacity = String(1 - ease);
+              introEl.style.transform = `scale(${(1 + 0.04 * ease).toFixed(4)})`;
+              pauseAndSeekSubtree(body, 0);
+            } else {
+              if (!stingerSwapped) {
+                stingerSwapped = true;
+                didSwap = true;
+              }
+              introEl.classList.remove("visible");
+              introEl.style.opacity = "0";
+              introEl.style.transform = "";
+              const bodyElapsed = Math.max(0, tMs - seg.swapAtMs);
+              pauseAndSeekSubtree(body, bodyElapsed >= (seg.durationMs - seg.swapAtMs - 90) ? 5000 : bodyElapsed);
+            }
+            if (didSwap) {
+              await waitPaint();
+            } else {
+              void canvasEl.offsetWidth;
+            }
+            return;
+          }
+
+          if (seg.type === "outro_fade") {
+            if (isNewSeg) {
+              activeSegIdx = segIdx;
+              stinger.classList.remove("playing");
+              canvasEl.classList.remove("stinger-active");
+              introEl.classList.remove("visible");
+              introEl.style.opacity = "0";
+              headerEl.style.opacity = "";
+              headerLeft.style.opacity = "";
+              headerLeft.style.transform = "";
+              body.style.opacity = "";
+              body.style.transform = "";
+              currentSlideIdx = seg.fromSlide;
+              currentPage = seg.fromPage;
+              paintStageContent(false);
+              pauseAndSeekSubtree(body, 5000);
+              blackEl.classList.add("active");
+            }
+            const rawK = Math.min(1, tMs / Math.max(1, seg.durationMs - 80));
+            const ease = rawK < 0.5 ? 2 * rawK * rawK : 1 - Math.pow(-2 * rawK + 2, 2) / 2;
+            blackEl.style.opacity = rawK >= 1 ? "1" : ease.toFixed(4);
+            if (isNewSeg) {
+              await waitPaint();
+            } else {
+              void canvasEl.offsetWidth;
+            }
+            return;
+          }
+
+          if (seg.type === "outro_black") {
+            if (isNewSeg) {
+              activeSegIdx = segIdx;
+              stinger.classList.remove("playing");
+              canvasEl.classList.remove("stinger-active");
+              introEl.classList.remove("visible");
+              blackEl.classList.add("active");
+              blackEl.style.opacity = "1";
+              await waitPaint();
+            }
+            return;
+          }
+
+          blackEl.classList.remove("active");
+          blackEl.style.opacity = "0";
+
           if (seg.type === "stinger") {
             const nextSlide = SLIDES[seg.toSlide];
             const logoMeta = SPORT_LOGOS[nextSlide.sportKey] || SPORT_LOGOS.f1;
+            const stingerDone = tMs >= 2360;
+            let didSwap = isNewSeg;
             if (isNewSeg) {
               activeSegIdx = segIdx;
               stingerSwapped = false;
@@ -3962,25 +4308,40 @@
               body.style.opacity = "";
               body.style.transform = "";
               if (tMs >= seg.swapAtMs) {
-                // Parallel worker starting directly in the post-swap half of the stinger!
                 stingerSwapped = true;
-                document.getElementById("bcHeader").style.opacity = "";
+                introEl.classList.remove("visible");
+                introEl.style.opacity = "0";
+                headerEl.style.opacity = "";
                 body.style.opacity = "";
                 currentSlideIdx = seg.toSlide;
                 currentPage = seg.toPage;
                 paintStageContent(false);
+              } else if (seg.fromSlide === -2) {
+                const stamp = document.getElementById("introMetaStamp");
+                if (stamp && sportsData && sportsData.generated_at) {
+                  stamp.textContent = `SPORTS CENTER · ${sportsData.generated_at.slice(0, 10)}`;
+                }
+                introEl.style.opacity = "1";
+                introEl.style.transform = "";
+                introEl.classList.add("visible");
+                currentSlideIdx = seg.toSlide;
+                currentPage = seg.toPage;
+                paintStageContent(false);
               } else if (seg.fromSlide >= 0) {
-                document.getElementById("bcHeader").style.opacity = "";
+                introEl.classList.remove("visible");
+                introEl.style.opacity = "0";
+                headerEl.style.opacity = "";
                 currentSlideIdx = seg.fromSlide;
                 currentPage = seg.fromPage;
                 paintStageContent(false);
                 pauseAndSeekSubtree(body, 5000);
               } else {
-                // Clean dark studio canvas before opening 3D stinger
+                introEl.classList.remove("visible");
+                introEl.style.opacity = "0";
                 currentSlideIdx = seg.toSlide;
                 currentPage = seg.toPage;
                 paintStageContent(false);
-                document.getElementById("bcHeader").style.opacity = "0";
+                headerEl.style.opacity = "0";
                 body.style.opacity = "0";
               }
               stinger.style.setProperty("--stinger-color", logoMeta.color);
@@ -3991,32 +4352,44 @@
               stinger.classList.remove("playing");
               canvasEl.classList.remove("stinger-active");
               void stinger.offsetWidth;
-              canvasEl.classList.add("stinger-active");
-              stinger.classList.add("playing");
+              if (!stingerDone) {
+                canvasEl.classList.add("stinger-active");
+                stinger.classList.add("playing");
+              }
             }
             if (tMs >= seg.swapAtMs && !stingerSwapped) {
               stingerSwapped = true;
-              document.getElementById("bcHeader").style.opacity = "";
+              didSwap = true;
+              introEl.classList.remove("visible");
+              introEl.style.opacity = "0";
+              headerEl.style.opacity = "";
               body.style.opacity = "";
               currentSlideIdx = seg.toSlide;
               currentPage = seg.toPage;
               paintStageContent(false);
             }
-            pauseAndSeekSubtree(stinger, tMs);
-            // Seek stageDepthPush on header/body
-            for (const a of document.getElementById("bcHeader").getAnimations()) {
-              a.pause(); a.currentTime = tMs;
-            }
-            for (const a of body.getAnimations()) {
-              a.pause(); a.currentTime = tMs;
-            }
-            if (stingerSwapped) {
-              const bodyElapsed = Math.max(0, tMs - seg.swapAtMs);
+            if (stingerDone) {
+              stinger.classList.remove("playing");
+              canvasEl.classList.remove("stinger-active");
               for (const child of body.children) {
-                pauseAndSeekSubtree(child, bodyElapsed);
+                pauseAndSeekSubtree(child, 5000);
+              }
+            } else {
+              pauseAndSeekSubtree(stinger, tMs);
+              for (const a of headerEl.getAnimations()) {
+                a.pause(); a.currentTime = tMs;
+              }
+              for (const a of body.getAnimations()) {
+                a.pause(); a.currentTime = tMs;
+              }
+              if (stingerSwapped) {
+                const bodyElapsed = Math.max(0, tMs - seg.swapAtMs);
+                for (const child of body.children) {
+                  pauseAndSeekSubtree(child, bodyElapsed);
+                }
               }
             }
-            if (isNewSeg) {
+            if (didSwap) {
               await waitPaint();
             } else {
               void canvasEl.offsetWidth;
@@ -4024,11 +4397,12 @@
             return;
           }
 
-          // Ensure stinger overlay is off for non-stinger segments
           if (isNewSeg) {
             stinger.classList.remove("playing");
             canvasEl.classList.remove("stinger-active");
-            document.getElementById("bcHeader").style.opacity = "";
+            introEl.classList.remove("visible");
+            introEl.style.opacity = "0";
+            headerEl.style.opacity = "";
             headerLeft.style.opacity = "";
             headerLeft.style.transform = "";
             body.style.opacity = "";
@@ -4068,15 +4442,26 @@
                 currentPage = seg.toPage;
                 paintStageContent(seg.type === "same_slide");
               }
-              const k = Math.min(1, (tMs - seg.swapAtMs) / Math.max(1, seg.durationMs - seg.swapAtMs));
-              const ease = 1 - Math.pow(1 - k, 3);
-              body.style.opacity = String(ease);
-              body.style.transform = `translate3d(${(14 * (1 - ease)).toFixed(2)}px, 0, 0)`;
-              if (seg.type === "same_sport") {
-                headerLeft.style.opacity = String(ease);
-                headerLeft.style.transform = `translate3d(0, ${(5 * (1 - ease)).toFixed(2)}px, 0)`;
+              const postSpan = Math.max(1, seg.durationMs - seg.swapAtMs - 100);
+              const k = Math.min(1, (tMs - seg.swapAtMs) / postSpan);
+              if (k >= 1) {
+                body.style.opacity = "";
+                body.style.transform = "";
+                if (seg.type === "same_sport") {
+                  headerLeft.style.opacity = "";
+                  headerLeft.style.transform = "";
+                }
+                pauseAndSeekSubtree(body, 5000);
+              } else {
+                const ease = 1 - Math.pow(1 - k, 3);
+                body.style.opacity = String(ease);
+                body.style.transform = `translate3d(${(14 * (1 - ease)).toFixed(2)}px, 0, 0)`;
+                if (seg.type === "same_sport") {
+                  headerLeft.style.opacity = String(ease);
+                  headerLeft.style.transform = `translate3d(0, ${(5 * (1 - ease)).toFixed(2)}px, 0)`;
+                }
+                pauseAndSeekSubtree(body, Math.max(0, tMs - seg.swapAtMs));
               }
-              pauseAndSeekSubtree(body, Math.max(0, tMs - seg.swapAtMs));
             }
             if (didSwap) {
               await waitPaint();
@@ -4093,7 +4478,7 @@
               currentPage = seg.toPage;
               paintStageContent(false);
             }
-            pauseAndSeekSubtree(body, tMs);
+            pauseAndSeekSubtree(body, tMs >= seg.durationMs - 80 ? 5000 : tMs);
             if (isNewSeg) {
               await waitPaint();
             } else {
