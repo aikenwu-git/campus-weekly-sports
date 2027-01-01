@@ -1,6 +1,8 @@
 <div align="center">
 
-# 🏆 Campus Weekly Sports
+<img src="docs/app-icon.png" alt="Campus Weekly Sports Icon" width="88" height="88" />
+
+# Campus Weekly Sports
 
 ### ✨ 过去一周国内外热门体育赛事采集 · 16:9 广播级模板 · 1080p 一键渲染工作台 ✨
 
@@ -61,7 +63,7 @@
 | 🟡 **Windows 轻量单文件版** (`CampusWeeklySports-*-win64.exe`) | 想先快速预览或无需 FFmpeg 的用户 | 单个 EXE 双击运行，内置浏览器 H.264 编码器同样支持 1080p 导出 |
 | 🔵 **源码绿色版** (`CampusWeeklySports-*-portable-source.zip`) | 已装 Python 3.9+ 或希望二次定制的用户 | 零 `pip` 依赖，解压后双击 `启动体育模板工作台.vbs` 无黑框启动（可选放 `ffmpeg.exe` 到 `tools/` 目录开启 FFmpeg 并发管道） |
 
-> 💡 **贴心体验**：支持无黑框静默启动，关闭浏览器标签页后自动退出后台进程（渲染导出或选择目录期间自动保持运行不误退）；抓取后数据本地缓存，断网亦可离线预览与渲染。
+> 💡 **贴心体验**：支持无黑框静默启动，关闭浏览器标签页后自动退出后台进程（渲染导出或选择目录期间自动保持运行不误退）；所有运行缓存与配置统一保存在系统 `文档\CampusWeeklySports` 目录中，绝不在 `.exe` 旁边生成杂乱文件。
 
 ---
 
@@ -111,13 +113,18 @@ python web_app.py
 campus-weekly-sports/
 ├── .github/workflows/
 │   └── release.yml             # 🏷️ 推送 v* 标签自动构建含便携 FFmpeg 的 Windows 发布包
+├── assets/
+│   ├── app.ico                    # 🎨 多尺寸 Windows EXE 应用图标（16–256px）
+│   └── app.svg                    # 📐 矢量图标源文件
 ├── docs/
-│   ├── preview-workbench-v5.png     # 🖼️ 主工作台与 16:9 舞台 1080p 预览图
-│   ├── preview-f1-board-v5.png      # 🖼️ F1 1080p 导出帧预览
-│   └── preview-3d-stinger-v5.png    # 🖼️ 3D 金属跨赛事转场 1080p 预览
+│   ├── app-icon.png               # 🎨 项目展示图标
+│   ├── preview-workbench-v5.png   # 🖼️ 主工作台与 16:9 舞台 1080p 预览图
+│   ├── preview-f1-board-v5.png    # 🖼️ F1 1080p 导出帧预览
+│   └── preview-3d-stinger-v5.png  # 🖼️ 3D 金属跨赛事转场 1080p 预览
 ├── web/
-│   ├── index.html                   # 🎨 16:9 广播模板舞台、3D 转场与一键导出控制台
-│   ├── fonts/                       # 🔤 内嵌开源离线字体（得意黑 + 思源黑体 Regular/Bold + Chakra Petch）
+│   ├── index.html                 # 🎨 16:9 广播模板舞台、3D 转场与一键导出控制台
+│   ├── favicon.png                # 🔖 网页标签页图标
+│   ├── fonts/                     # 🔤 内嵌开源离线字体（得意黑 + 思源黑体 Regular/Bold + Chakra Petch）
 │   └── logos/*.png                  # 🏅 8 大赛事正方形透明底广播 Logo
 ├── web_app.py                  # 🌐 本地多线程 HTTP 服务（含心跳防误退与目录选择接口）
 ├── renderer.py                 # 🎬 4 路并发离屏 1080p 渲染引擎（FFmpeg / WebCodecs 双引擎）

@@ -125,11 +125,12 @@ def find_ffmpeg_exe(base_dir: Path) -> Optional[str]:
 
 
 def resolve_default_exports_dir(base_dir: Path) -> Path:
-    """Use Windows Downloads folder by default; fall back to project exports/."""
+    """Use Windows Downloads folder by default; fall back to Documents/CampusWeeklySports/exports."""
     downloads = Path.home() / "Downloads"
     if downloads.exists() and downloads.is_dir():
         return downloads
-    fallback = base_dir / "exports"
+    docs = Path.home() / "Documents"
+    fallback = (docs / "CampusWeeklySports" / "exports") if docs.exists() else (Path.home() / ".CampusWeeklySports" / "exports")
     fallback.mkdir(parents=True, exist_ok=True)
     return fallback
 
