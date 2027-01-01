@@ -5,6 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>体育赛事广播模板工作台 · 过去一周赛果与榜单</title>
   <style>
+    @font-face {
+      font-family: "SourceHanSansCN";
+      src: url("/fonts/SourceHanSansCN-Regular.otf") format("opentype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "MotorsportNum";
+      src: url("/fonts/ChakraPetch-600.woff2") format("woff2");
+      font-weight: 600;
+      font-style: normal;
+      font-display: swap;
+      unicode-range: U+0020-007E, U+00B7;
+    }
+    @font-face {
+      font-family: "MotorsportNum";
+      src: url("/fonts/ChakraPetch-700.woff2") format("woff2");
+      font-weight: 700 900;
+      font-style: normal;
+      font-display: swap;
+      unicode-range: U+0020-007E, U+00B7;
+    }
     :root {
       --bg: #eef1f6;
       --surface: #ffffff;
@@ -29,13 +52,27 @@
       margin: 0;
       height: 100%;
       overflow: hidden;
-      font-family: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-family: "SourceHanSansCN", "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
       background:
         radial-gradient(900px 520px at 10% -10%, rgba(225, 6, 0, 0.05), transparent 55%),
         radial-gradient(900px 520px at 90% 110%, rgba(37, 99, 235, 0.07), transparent 55%),
         var(--bg);
       color: var(--text);
       -webkit-font-smoothing: antialiased;
+    }
+
+    .f1-tv-pos,
+    .f1-tv-time,
+    .f1-tv-pts,
+    .tv-card-score,
+    .tv-score-pill,
+    .tv-countdown-val,
+    .f1-tv-colhead,
+    .f1-tv-driver-en,
+    .bc-sport-kicker,
+    .bc-sub-meta,
+    .stinger-sub {
+      font-family: "MotorsportNum", "SourceHanSansCN", sans-serif;
     }
 
     /* Main Workspace Layout */
@@ -3702,9 +3739,16 @@
         }
       }
 
+      let fontsReadyFlag = false;
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => { fontsReadyFlag = true; });
+      } else {
+        fontsReadyFlag = true;
+      }
+
       return {
         isReady() {
-          return Boolean(sportsData);
+          return Boolean(sportsData && fontsReadyFlag);
         },
 
         async prepare(opts) {

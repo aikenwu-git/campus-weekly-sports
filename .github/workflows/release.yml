@@ -69,10 +69,11 @@ jobs:
 
           # 3. Portable Source ZIP (for users with Python 3.9+)
           $srcDir = "release_assets/src_pkg"
-          New-Item -ItemType Directory -Force -Path "$srcDir/web/logos" | Out-Null
+          New-Item -ItemType Directory -Force -Path "$srcDir/web/logos", "$srcDir/web/fonts" | Out-Null
           Copy-Item "*.py", "*.bat", "*.vbs", "README.md", "LICENSE" "$srcDir/"
           Copy-Item "web/index.html" "$srcDir/web/index.html"
           Copy-Item "web/logos/*.png" "$srcDir/web/logos/"
+          if (Test-Path "web/fonts") { Copy-Item "web/fonts/*" "$srcDir/web/fonts/" }
           Compress-Archive -Path "$srcDir/*" -DestinationPath "release_assets/CampusWeeklySports-$tag-portable-source.zip" -Force
 
       - name: Create GitHub Release

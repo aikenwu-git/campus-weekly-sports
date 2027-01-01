@@ -162,6 +162,30 @@ class SportsWorkbenchHandler(BaseHTTPRequestHandler):
             self.wfile.write(content)
             return
 
+        if path.startswith("/fonts/"):
+            fname = os.path.basename(path[len("/fonts/"):])
+            if not fname or ".." in fname or "/" in fname or "\\" in fname:
+                self.send_error(HTTPStatus.BAD_REQUEST, "Invalid font path")
+                return
+            font_file = WEB_DIR / "fonts" / fname
+            if not font_file.is_file():
+                self.send_error(HTTPStatus.NOT_FOUND, "Font not found")
+                return
+            ctype = {
+                ".woff2": "font/woff2",
+                ".woff": "font/woff",
+                ".otf": "font/otf",
+                ".ttf": "font/ttf",
+            }.get(font_file.suffix.lower(), "application/octet-stream")
+            content = font_file.read_bytes()
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(content)))
+            self.send_header("Cache-Control", "public, max-age=86400")
+            self.end_headers()
+            self.wfile.write(content)
+            return
+
         if path == "/api/data":
             cached = load_sports_data(BASE_DIR)
             settings = load_settings(BASE_DIR)
