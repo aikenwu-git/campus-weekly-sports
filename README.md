@@ -59,9 +59,8 @@
 
 | 版本 | 适合人群 | 特点 |
 | :--- | :--- | :--- |
-| 🟢 **Windows 完整免安装版** (`CampusWeeklySports-*-win64-full.zip`) | **绝大多数同学 / 校园机房与广播站** | **免装 Python、内置便携版 FFmpeg**，解压后双击 `CampusWeeklySports.exe` 即可无黑框启动并一键导出 1080p 广播级 MP4 |
-| 🟡 **Windows 轻量单文件版** (`CampusWeeklySports-*-win64.exe`) | 想先快速预览或无需 FFmpeg 的用户 | 单个 EXE 双击运行，内置浏览器 H.264 编码器同样支持 1080p 导出 |
-| 🔵 **源码绿色版** (`CampusWeeklySports-*-portable-source.zip`) | 已装 Python 3.9+ 或希望二次定制的用户 | 零 `pip` 依赖，解压后双击 `启动体育模板工作台.vbs` 无黑框启动（可选放 `ffmpeg.exe` 到 `tools/` 目录开启 FFmpeg 并发管道） |
+| 🟢 **完整极速单文件版** (`CampusWeeklySports-*-win64-full-ffmpeg.exe`) | **绝大多数同学 / 校园机房与广播站（强烈推荐）** | **单文件直接内置原生便携 FFmpeg + 离线字体 + 专属图标**，无需解压、旁边无需带 `tools` 文件夹，放到桌面双击即可满速启用 **6 路并发 + 静帧零重编码拼接** 导出 1080p MP4 |
+| 🟡 **轻量便携单文件版** (`CampusWeeklySports-*-win64-portable-lite.exe`) | 追求小体积、侧重网页预览/全屏播报的用户 | 不内嵌 FFmpeg，单文件体积小巧，导出时自动使用浏览器内置 H.264 编码器（如本机已配置 FFmpeg 亦可自动识别） |
 
 > 💡 **贴心体验**：支持无黑框静默启动，关闭浏览器标签页后自动退出后台进程（渲染导出或选择目录期间自动保持运行不误退）；所有运行缓存与配置统一保存在系统 `文档\CampusWeeklySports` 目录中，绝不在 `.exe` 旁边生成杂乱文件。
 

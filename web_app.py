@@ -452,15 +452,45 @@ def main() -> int:
     ThreadingHTTPServer.allow_reuse_address = True
     ThreadingHTTPServer.request_queue_size = 128
     ThreadingHTTPServer.daemon_threads = True
-    url = f"http://{args.host}:{args.port}"
+    chosen_port = args.port
+    url = f"http://{args.host}:{chosen_port}"
     _SERVER_URL = url
+    server: Optional[ThreadingHTTPServer] = None
     try:
-        server = ThreadingHTTPServer((args.host, args.port), SportsWorkbenchHandler)
+        server = ThreadingHTTPServer((args.host, chosen_port), SportsWorkbenchHandler)
     except OSError:
-        print(f"提示：端口 {args.port} 已有服务在运行，直接打开浏览器：{url}")
-        if not args.no_browser:
-            webbrowser.open(url)
-        return 0
+        # Check if existing server on default port lacks FFmpeg while THIS launch has FFmpeg!
+        reuse_existing = True
+        this_has_ff = bool(_RENDER_MANAGER.get_status().get("has_ffmpeg"))
+        if this_has_ff:
+            try:
+                import urllib.request as _ureq
+
+                with _ureq.urlopen(f"{url}/api/render/status", timeout=1.5) as _resp:
+                    _existing = json.loads(_resp.read().decode("utf-8"))
+                if not _existing.get("has_ffmpeg"):
+                    reuse_existing = False
+            except Exception:
+                reuse_existing = False
+
+        if reuse_existing:
+            print(f"提示：端口 {chosen_port} 已有服务在运行，直接打开浏览器：{url}")
+            if not args.no_browser:
+                webbrowser.open(url)
+            return 0
+
+        # Bind next free port so full-FFmpeg EXE never gets shadowed by an older lite instance
+        for cand_port in range(chosen_port + 1, chosen_port + 20):
+            try:
+                server = ThreadingHTTPServer((args.host, cand_port), SportsWorkbenchHandler)
+                chosen_port = cand_port
+                url = f"http://{args.host}:{chosen_port}"
+                _SERVER_URL = url
+                break
+            except OSError:
+                continue
+        if server is None:
+            raise RuntimeError("未能找到可用本地端口启动服务")
 
     print("=" * 60)
     print("  体育赛事广播模板工作台 已启动")

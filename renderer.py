@@ -18,6 +18,7 @@ import shutil
 import socket
 import struct
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -112,12 +113,22 @@ def probe_best_h264_encoder(ffmpeg_exe: str) -> Tuple[str, List[str], str]:
 
 
 def find_ffmpeg_exe(base_dir: Path) -> Optional[str]:
-    """Locate portable FFmpeg inside project tools/ or system PATH."""
-    candidates = [
-        str(base_dir / "tools" / "ffmpeg.exe"),
-        str(base_dir / "ffmpeg.exe"),
-        shutil.which("ffmpeg") or "",
-    ]
+    """Locate portable FFmpeg inside PyInstaller MEIPASS bundle, app tools/, Documents tools/, or PATH."""
+    candidates: List[str] = []
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        mp = Path(meipass)
+        candidates.append(str(mp / "tools" / "ffmpeg.exe"))
+        candidates.append(str(mp / "ffmpeg.exe"))
+    docs = Path.home() / "Documents"
+    candidates.extend(
+        [
+            str(base_dir / "tools" / "ffmpeg.exe"),
+            str(base_dir / "ffmpeg.exe"),
+            str(docs / "CampusWeeklySports" / "tools" / "ffmpeg.exe"),
+            shutil.which("ffmpeg") or "",
+        ]
+    )
     for path in candidates:
         if path and os.path.isfile(path):
             return path
