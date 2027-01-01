@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v1.2.0)"
+        description: "Release tag (e.g. v1.2.2)"
         required: true
-        default: "v1.2.0"
+        default: "v1.2.2"
 
 permissions:
   contents: write
@@ -81,10 +81,10 @@ jobs:
           Copy-Item "README.md", "LICENSE" "$fullDir/"
           Compress-Archive -Path "$fullDir/*" -DestinationPath "release_assets/CampusWeeklySports-$tag-win64-full.zip" -Force
 
-          # 4. Cross-Platform Portable Source ZIP
+          # 4. Cross-Platform Portable Source ZIP (Windows / macOS / Linux)
           $srcDir = "release_assets/src_pkg"
           New-Item -ItemType Directory -Force -Path "$srcDir/web/logos", "$srcDir/web/fonts", "$srcDir/assets" | Out-Null
-          Copy-Item "*.py", "*.bat", "*.vbs", "README.md", "LICENSE" "$srcDir/"
+          Copy-Item "*.py", "*.bat", "*.vbs", "*.command", "README.md", "LICENSE" "$srcDir/"
           Copy-Item "web/index.html" "$srcDir/web/index.html"
           if (Test-Path "web/favicon.png") { Copy-Item "web/favicon.png" "$srcDir/web/favicon.png" }
           Copy-Item "web/logos/*.png" "$srcDir/web/logos/"
@@ -99,67 +99,6 @@ jobs:
           path: |
             release_assets/CampusWeeklySports-*.exe
             release_assets/CampusWeeklySports-*.zip
-
-  build-macos:
-    runs-on: macos-15
-    timeout-minutes: 25
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-
-      - name: Install PyInstaller
-        run: python -m pip install --upgrade pip pyinstaller
-
-      - name: Download static macOS arm64 FFmpeg & build native .icns
-        run: |
-          mkdir -p tools_dl app.iconset
-          curl -fSL "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-darwin-arm64.gz" | gunzip > tools_dl/ffmpeg
-          chmod +x tools_dl/ffmpeg
-          ./tools_dl/ffmpeg -version | head -n 1
-
-          sips -z 16 16     docs/app-icon.png --out app.iconset/icon_16x16.png
-          sips -z 32 32     docs/app-icon.png --out app.iconset/icon_16x16@2x.png
-          sips -z 32 32     docs/app-icon.png --out app.iconset/icon_32x32.png
-          sips -z 64 64     docs/app-icon.png --out app.iconset/icon_32x32@2x.png
-          sips -z 128 128   docs/app-icon.png --out app.iconset/icon_128x128.png
-          sips -z 256 256   docs/app-icon.png --out app.iconset/icon_128x128@2x.png
-          sips -z 256 256   docs/app-icon.png --out app.iconset/icon_256x256.png
-          iconutil -c icns app.iconset -o assets/app.icns
-
-      - name: Build macOS Full App (.app with embedded FFmpeg)
-        run: |
-          TAG="${GITHUB_REF_NAME}"
-          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then TAG="${{ inputs.tag }}"; fi
-          mkdir -p release_assets
-          pyinstaller --noconfirm --clean --onedir --windowed \
-            --name "CampusWeeklySports" \
-            --icon "assets/app.icns" \
-            --add-data "web:web" \
-            --add-binary "tools_dl/ffmpeg:tools" \
-            web_app.py
-          ditto -c -k --sequesterRsrc --keepParent "dist/CampusWeeklySports.app" "release_assets/CampusWeeklySports-${TAG}-macos-arm64-full.zip"
-
-      - name: Build macOS Lite App (.app without FFmpeg)
-        run: |
-          TAG="${GITHUB_REF_NAME}"
-          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then TAG="${{ inputs.tag }}"; fi
-          pyinstaller --noconfirm --clean --onedir --windowed \
-            --name "CampusWeeklySports" \
-            --icon "assets/app.icns" \
-            --add-data "web:web" \
-            web_app.py
-          ditto -c -k --sequesterRsrc --keepParent "dist/CampusWeeklySports.app" "release_assets/CampusWeeklySports-${TAG}-macos-arm64-lite.zip"
-
-      - name: Upload macOS Artifacts
-        uses: actions/upload-artifact@v7
-        with:
-          name: assets-macos
-          path: release_assets/CampusWeeklySports-*.zip
 
   build-linux:
     runs-on: ubuntu-latest
@@ -219,8 +158,7 @@ jobs:
             release_assets/CampusWeeklySports-*.zip
 
   publish-release:
-    needs: [build-windows, build-macos, build-linux]
-    if: always() && needs.build-windows.result == 'success' && needs.build-linux.result == 'success'
+    needs: [build-windows, build-linux]
     runs-on: ubuntu-latest
     steps:
       - name: Download all platform artifacts
@@ -239,18 +177,16 @@ jobs:
           name: "Campus Weekly Sports ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}"
           generate_release_notes: false
           body: |
-            ## ✨ 全平台下载说明（Windows / macOS / Linux）
+            ## ✨ 下载说明（Windows / Linux / 跨平台源码版）
 
             | 平台 | 文件名 | 版本说明 |
             | :--- | :--- | :--- |
             | 🪟 **Windows 完整单文件版** | `CampusWeeklySports-*-win64-full-ffmpeg.exe` | **强烈推荐**：单文件内置原生便携 FFmpeg，放到桌面双击即可满速启用 **6 路并发 + 静帧零重编码拼接** 渲染 1080p MP4 |
             | 🪟 **Windows 轻量单文件版** | `CampusWeeklySports-*-win64-portable-lite.exe` | 体积小巧，不含 FFmpeg，适合快速预览/大屏播报（导出默认使用浏览器内置 H.264） |
             | 🪟 **Windows 完整压缩包版** | `CampusWeeklySports-*-win64-full.zip` | 解压即用，包含 EXE 与外置 `tools/ffmpeg.exe`（启动更快，无需单文件自解压） |
-            | 🍎 **macOS 完整版 (Apple Silicon)** | `CampusWeeklySports-*-macos-arm64-full.zip` | 解压得到 `CampusWeeklySports.app`，内置原生 arm64 静态 FFmpeg |
-            | 🍎 **macOS 轻量版 (Apple Silicon)** | `CampusWeeklySports-*-macos-arm64-lite.zip` | 解压得到轻量版 `CampusWeeklySports.app` |
             | 🐧 **Linux 完整版 (x86_64)** | `CampusWeeklySports-*-linux-x86_64-full.tar.gz` / `.zip` | 内置静态 FFmpeg，解压直接运行 `./CampusWeeklySports` |
             | 🐧 **Linux 轻量版 (x86_64)** | `CampusWeeklySports-*-linux-x86_64-lite.tar.gz` | 轻量单文件二进制版本 |
-            | 📦 **全平台源码绿色版** | `CampusWeeklySports-*-portable-source.zip` | 零 `pip` 依赖，含离线字体与脚本，适合 Python 3.9+ 二次定制 |
+            | 📦 **全平台源码绿色版** | `CampusWeeklySports-*-portable-source.zip` | 零 `pip` 依赖、含离线字体与脚本，支持 Windows / macOS（双击 `.command`）/ Linux |
 
             > 💡 **纯净运行**：所有运行缓存与配置统一存放在系统 **`文档/CampusWeeklySports`** 目录，不会在程序旁边生成任何杂乱文件；视频默认导出至系统「下载」目录。
 
