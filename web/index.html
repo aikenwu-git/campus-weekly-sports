@@ -2468,6 +2468,10 @@
           <label for="proxyInput">可选 HTTP 代理地址（留空表示直连）</label>
           <input type="text" id="proxyInput" placeholder="例如：http://127.0.0.1:7890" />
         </div>
+        <label class="switch-label" style="font-size:12.5px;color:#334155;">
+          <input type="checkbox" id="autoFetchCheck" checked onchange="saveSettingsSilent()" />
+          <span>打开工作台时自动在线更新过去一周最新赛事数据（首次打开即自动抓取）</span>
+        </label>
         <div style="display:flex;justify-content:flex-end;">
           <button class="btn btn-primary btn-sm" onclick="saveSettingsToServer()">保存设置</button>
         </div>
@@ -3571,6 +3575,7 @@
         if (json.settings) {
           document.getElementById("proxyInput").value = json.settings.proxy_url || "";
           document.getElementById("programTitleInput").value = json.settings.program_title || "校园体育快讯 · SPORTS CENTER";
+          document.getElementById("autoFetchCheck").checked = json.settings.auto_fetch_on_open !== false;
           const savedDur = [5, 8, 10].includes(Number(json.settings.auto_interval)) ? String(json.settings.auto_interval) : "8";
           document.getElementById("intervalSelect").value = savedDur;
           document.getElementById("exportHoldSelect").value = savedDur;
@@ -3579,15 +3584,20 @@
           }
           applyBgMode();
         }
-        if (json.has_data && json.data) {
+        const hasCached = Boolean(json.has_data && json.data);
+        if (hasCached) {
           sportsData = json.data;
           updateStatusUI();
           applyActiveWeekFilter(!reqSlide && !isExportMode);
           transitionTo(currentSlideIdx, currentPage, true);
           if (isStageOnly && !reqSlide && !isExportMode) startAutoPlay();
-        } else if (isStageOnly && !isExportMode) {
+        }
+        const autoFetchEnabled = document.getElementById("autoFetchCheck").checked;
+        const alreadyAuto = sessionStorage.getItem("sportsAutoFetched") === "1";
+        if (!isExportMode && urlParams.get("no_autofetch") !== "1" && (!hasCached || (autoFetchEnabled && !alreadyAuto))) {
+          sessionStorage.setItem("sportsAutoFetched", "1");
           await fetchAllSports();
-          if (!reqSlide) startAutoPlay();
+          if (isStageOnly && !reqSlide && !autoPlayTimer) startAutoPlay();
         }
       } catch (e) {
         console.error(e);
@@ -4582,6 +4592,7 @@
           program_title: document.getElementById("programTitleInput").value.trim(),
           auto_interval: Number(document.getElementById("intervalSelect").value) || 8,
           bg_mode: document.getElementById("bgModeSelect").value,
+          auto_fetch_on_open: document.getElementById("autoFetchCheck").checked,
         }),
       }).catch(() => {});
     }

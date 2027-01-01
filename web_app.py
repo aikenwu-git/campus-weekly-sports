@@ -346,7 +346,7 @@ class SportsWorkbenchHandler(BaseHTTPRequestHandler):
 
         if path == "/api/settings":
             settings = load_settings(BASE_DIR)
-            for key in ("proxy_url", "program_title", "top_n", "auto_interval", "bg_mode", "export_dir"):
+            for key in ("proxy_url", "program_title", "top_n", "auto_interval", "bg_mode", "export_dir", "auto_fetch_on_open"):
                 if key in body:
                     settings[key] = body[key]
             if "export_dir" in body:

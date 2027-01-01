@@ -41,6 +41,7 @@ def load_settings(base_dir: Path) -> Dict[str, Any]:
         "auto_interval": 8,
         "bg_mode": "broadcast",
         "export_dir": "",
+        "auto_fetch_on_open": True,
     }
     if not path.exists():
         return defaults
