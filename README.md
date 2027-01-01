@@ -36,16 +36,16 @@
 > 左侧超椭圆控制板一键拉取过去一周活跃赛事，右侧严格锁定 **16:9** 广播级预览舞台，支持直接一键渲染输出 **1920×1080** 标准 H.264 MP4 成片。
 
 <p align="center">
-  <img src="docs/preview-workbench.png" alt="主工作台与 16:9 广播舞台预览" width="96%" />
+  <img src="docs/preview-workbench-1080p.png" alt="主工作台与 16:9 广播舞台 1080p 预览" width="96%" />
 </p>
 
 <details open>
 <summary>🎬 <strong>1920×1080 导出成片抽帧预览（F1 广播级分类表 & 3D 金属跨赛事转场）</strong></summary>
 <br />
 <p align="center">
-  <img src="docs/preview-f1-board.png" alt="F1 广播级前十完赛成绩表 1080p 导出帧" width="48%" />
+  <img src="docs/preview-f1-board-1080p.png" alt="F1 广播级前十完赛成绩表 1080p 导出帧" width="48%" />
   &nbsp;
-  <img src="docs/preview-3d-stinger.png" alt="3D 金属跨赛事转场 1080p 导出帧" width="48%" />
+  <img src="docs/preview-3d-stinger-1080p.png" alt="3D 金属跨赛事转场 1080p 导出帧" width="48%" />
 </p>
 </details>
 
@@ -112,12 +112,13 @@ campus-weekly-sports/
 ├── .github/workflows/
 │   └── release.yml             # 🏷️ 推送 v* 标签自动构建含便携 FFmpeg 的 Windows 发布包
 ├── docs/
-│   ├── preview-workbench.png   # 🖼️ 主工作台与 16:9 舞台预览图
-│   ├── preview-f1-board.png    # 🖼️ F1 1080p 导出帧预览
-│   └── preview-3d-stinger.png  # 🖼️ 3D 金属跨赛事转场预览
+│   ├── preview-workbench-1080p.png  # 🖼️ 主工作台与 16:9 舞台 1080p 预览图
+│   ├── preview-f1-board-1080p.png   # 🖼️ F1 1080p 导出帧预览
+│   └── preview-3d-stinger-1080p.png # 🖼️ 3D 金属跨赛事转场 1080p 预览
 ├── web/
-│   ├── index.html              # 🎨 16:9 广播模板舞台、3D 转场与一键导出控制台
-│   └── logos/*.png             # 🏅 8 大赛事正方形透明底广播 Logo
+│   ├── index.html                   # 🎨 16:9 广播模板舞台、3D 转场与一键导出控制台
+│   ├── fonts/                       # 🔤 内嵌开源离线字体（思源黑体 Regular + Chakra Petch）
+│   └── logos/*.png                  # 🏅 8 大赛事正方形透明底广播 Logo
 ├── web_app.py                  # 🌐 本地多线程 HTTP 服务（含心跳防误退与目录选择接口）
 ├── renderer.py                 # 🎬 4 路并发离屏 1080p 渲染引擎（FFmpeg / WebCodecs 双引擎）
 ├── mp4_muxer.py                # 📦 纯 Python 标准库 ISO-BMFF H.264 MP4 封装器
