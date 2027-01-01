@@ -36,16 +36,16 @@
 > 左侧超椭圆控制板一键拉取过去一周活跃赛事，右侧严格锁定 **16:9** 广播级预览舞台，支持直接一键渲染输出 **1920×1080** 标准 H.264 MP4 成片。
 
 <p align="center">
-  <img src="docs/preview-workbench-fhd.png" alt="主工作台与 16:9 广播舞台 1080p 预览" width="96%" />
+  <img src="docs/preview-workbench-v5.png" alt="主工作台与 16:9 广播舞台 1080p 预览" width="96%" />
 </p>
 
 <details open>
 <summary>🎬 <strong>1920×1080 导出成片抽帧预览（F1 广播级分类表 & 3D 金属跨赛事转场）</strong></summary>
 <br />
 <p align="center">
-  <img src="docs/preview-f1-board-fhd.png" alt="F1 广播级前十完赛成绩表 1080p 导出帧" width="48%" />
+  <img src="docs/preview-f1-board-v5.png" alt="F1 广播级前十完赛成绩表 1080p 导出帧" width="48%" />
   &nbsp;
-  <img src="docs/preview-3d-stinger-fhd.png" alt="3D 金属跨赛事转场 1080p 导出帧" width="48%" />
+  <img src="docs/preview-3d-stinger-v5.png" alt="3D 金属跨赛事转场 1080p 导出帧" width="48%" />
 </p>
 </details>
 
@@ -83,7 +83,7 @@
 - **📅 周五出稿友好（近 7 天自动筛活）**：默认开启「仅展示过去一周有比赛的项目」，自动识别并跳过当前休赛项目（标注 `休赛` / `预留`），仍支持随时手动勾选预览。
 - **📺 统一 F1 电视转播视觉**：全赛事统一 4 层几何斜切演播室背景、官方裁切正方形赛事 Logo（左上徽标 + 右下大水印）、冠军行/焦点战纯白反色高亮与自适应防裁切分页。
 - **🌀 2.5s AE 曲线变速 3D 金属转场**：双扇斜切碳纤 3D 装甲闸门 + 6 层 Z 轴厚度晶曜徽标碑 + 玻璃反光流光 + 3D 透视地面网格；同模板翻页保持主标题静止、同赛事柔和过渡、跨赛事自动触发 3D 转场。
-- **⚡ 4 路并发 1920×1080 MP4 一键导出**：严格锁定 **16:9 · 1920×1080 Full HD**，支持自选 **`25 / 30 / 50 / 60 fps`** 恒定帧率、统一 **`5 / 8 / 10 秒`**（默认 8 秒）展示时长、默认导出至系统「下载」目录并支持自定义选择目录，输出标准 `H.264 High · yuv420p (TV) · BT.709 · faststart` MP4，可直接导入 **剪映 / Premiere / DaVinci / 校园导播台**。
+- **⚡ 6 路动态并发 + 零重编码静帧复用 1080p MP4 导出**：严格锁定 **16:9 · 1920×1080 Full HD**，支持 **`25 / 30 / 50 / 60 fps`** 恒定帧率与 **`5 / 8 / 10 秒`**（默认 8 秒）轮播时长；内置内容哈希去重、静帧 1 秒 GOP 零重编码无损拼接与 NVIDIA NVENC / 多核 `libx264` 自动择优，默认导出至系统「下载」目录并支持自定义目录，输出标准 `H.264 High · yuv420p (TV) · BT.709 · faststart` MP4，可直接导入 **剪映 / Premiere / DaVinci / 校园导播台**。
 - **🌐 直连优先 + 可选代理扩展**：所有赛事接口均为海外公开体育站，通常国内宽带可直接访问；如遇校园网海外限速，可在右上角「设置」中填入本地 HTTP 代理地址一键切换。
 
 ---
@@ -112,12 +112,12 @@ campus-weekly-sports/
 ├── .github/workflows/
 │   └── release.yml             # 🏷️ 推送 v* 标签自动构建含便携 FFmpeg 的 Windows 发布包
 ├── docs/
-│   ├── preview-workbench-fhd.png    # 🖼️ 主工作台与 16:9 舞台 1080p 预览图
-│   ├── preview-f1-board-fhd.png     # 🖼️ F1 1080p 导出帧预览
-│   └── preview-3d-stinger-fhd.png   # 🖼️ 3D 金属跨赛事转场 1080p 预览
+│   ├── preview-workbench-v5.png     # 🖼️ 主工作台与 16:9 舞台 1080p 预览图
+│   ├── preview-f1-board-v5.png      # 🖼️ F1 1080p 导出帧预览
+│   └── preview-3d-stinger-v5.png    # 🖼️ 3D 金属跨赛事转场 1080p 预览
 ├── web/
 │   ├── index.html                   # 🎨 16:9 广播模板舞台、3D 转场与一键导出控制台
-│   ├── fonts/                       # 🔤 内嵌开源离线字体（思源黑体 Regular + Chakra Petch）
+│   ├── fonts/                       # 🔤 内嵌开源离线字体（得意黑 + 思源黑体 Regular/Bold + Chakra Petch）
 │   └── logos/*.png                  # 🏅 8 大赛事正方形透明底广播 Logo
 ├── web_app.py                  # 🌐 本地多线程 HTTP 服务（含心跳防误退与目录选择接口）
 ├── renderer.py                 # 🎬 4 路并发离屏 1080p 渲染引擎（FFmpeg / WebCodecs 双引擎）

@@ -92,6 +92,7 @@ def _pick_folder_dialog(initial_dir: str) -> str:
             pass
 
 _STATE_LOCK = threading.Lock()
+_FONT_CACHE: Dict[str, bytes] = {}
 _HAS_CLIENT = False
 _LAST_HEARTBEAT = 0.0
 _BYE_AT: Optional[float] = None
@@ -177,7 +178,10 @@ class SportsWorkbenchHandler(BaseHTTPRequestHandler):
                 ".otf": "font/otf",
                 ".ttf": "font/ttf",
             }.get(font_file.suffix.lower(), "application/octet-stream")
-            content = font_file.read_bytes()
+            content = _FONT_CACHE.get(fname)
+            if content is None:
+                content = font_file.read_bytes()
+                _FONT_CACHE[fname] = content
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(content)))
@@ -407,6 +411,8 @@ def main() -> int:
 
     global _SERVER_URL
     ThreadingHTTPServer.allow_reuse_address = True
+    ThreadingHTTPServer.request_queue_size = 128
+    ThreadingHTTPServer.daemon_threads = True
     url = f"http://{args.host}:{args.port}"
     _SERVER_URL = url
     try:

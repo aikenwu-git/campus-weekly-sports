@@ -8,6 +8,20 @@
     @font-face {
       font-family: "SourceHanSansCN";
       src: url("/fonts/SourceHanSansCN-Regular.otf") format("opentype");
+      font-weight: 100 600;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "SourceHanSansCN";
+      src: url("/fonts/SourceHanSansCN-Bold.otf") format("opentype");
+      font-weight: 700 900;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "BroadcastDisplay";
+      src: url("/fonts/SmileySans-Oblique.woff2") format("woff2");
       font-weight: 100 900;
       font-style: normal;
       font-display: swap;
@@ -62,6 +76,11 @@
         var(--bg);
       color: var(--text);
       -webkit-font-smoothing: antialiased;
+    }
+
+    .bc-main-title,
+    .stinger-title {
+      font-family: "BroadcastDisplay", "SourceHanSansCN", sans-serif;
     }
 
     .f1-tv-pos,
@@ -679,10 +698,11 @@
     }
     .bc-main-title {
       margin: 0;
-      font-size: clamp(19px, 2.05cqw, 27px);
+      font-size: clamp(24px, 2.55cqw, 33px);
       font-weight: 400;
-      letter-spacing: 0.6px;
-      line-height: 1.18;
+      letter-spacing: 1.5px;
+      line-height: 1.16;
+      text-shadow: 0 3px 16px rgba(0, 0, 0, 0.42);
     }
     .bc-header-right {
       text-align: right;
@@ -787,7 +807,6 @@
         radial-gradient(65% 65% at 45% 45%, rgba(255,255,255,0.06), transparent 70%),
         linear-gradient(135deg, #0d1322 0%, #060911 58%, #0c1220 100%);
       transform: translate3d(-110%, 0, 90px) rotateY(22deg);
-      box-shadow: 24px 0 70px rgba(0, 0, 0, 0.85);
     }
     .stinger-door-left::after {
       content: "";
@@ -795,12 +814,13 @@
       inset: 0;
       background: linear-gradient(
         100.5deg,
-        transparent 52.8%,
+        transparent 51.6%,
+        color-mix(in srgb, var(--stinger-color, #E10600) 42%, transparent) 52.8%,
         var(--stinger-color, #E10600) 53.3%,
-        rgba(255, 255, 255, 0.85) 53.65%,
-        transparent 54.2%
+        rgba(255, 255, 255, 0.9) 53.65%,
+        color-mix(in srgb, var(--stinger-color, #E10600) 42%, transparent) 54.1%,
+        transparent 55.2%
       );
-      filter: drop-shadow(0 0 14px var(--stinger-color, #E10600));
     }
     .stinger-door-right {
       clip-path: polygon(58% 0%, 100% 0%, 100% 100%, 44% 100%);
@@ -809,7 +829,6 @@
         radial-gradient(65% 65% at 55% 55%, var(--stinger-glow, rgba(225, 6, 0, 0.2)), transparent 70%),
         linear-gradient(315deg, #0e1526 0%, #05080f 62%, #0a101d 100%);
       transform: translate3d(110%, 0, 90px) rotateY(-22deg);
-      box-shadow: -24px 0 70px rgba(0, 0, 0, 0.85);
     }
     .stinger-door-right::after {
       content: "";
@@ -962,7 +981,7 @@
       transform: translateZ(-20px);
       background: rgba(6, 9, 16, 0.92);
       border: 2px solid var(--stinger-color, #E10600);
-      box-shadow: 0 26px 70px rgba(0, 0, 0, 0.8), 0 0 65px var(--stinger-color, #E10600);
+      box-shadow: 0 16px 32px rgba(0, 0, 0, 0.72), 0 0 32px var(--stinger-color, #E10600);
     }
     .monolith-depth-3 {
       transform: translateZ(-14px);
@@ -1051,14 +1070,14 @@
       88%, 100% { opacity: 0; transform: translate3d(0, -10px, 76px) scale(1.05); }
     }
     .stinger-title {
-      font-size: clamp(26px, 3cqw, 38px);
-      font-weight: 900;
-      letter-spacing: 3.8px;
+      font-size: clamp(36px, 3.8cqw, 49px);
+      font-weight: 400;
+      letter-spacing: 4.8px;
       background: linear-gradient(180deg, #ffffff 15%, #cbd5e1 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 6px 20px rgba(0, 0, 0, 0.65));
-      line-height: 1.15;
+      filter: drop-shadow(0 6px 22px rgba(0, 0, 0, 0.72));
+      line-height: 1.12;
     }
     .stinger-rule {
       width: 150px;
@@ -1276,7 +1295,8 @@
       animation-delay: calc(var(--i, 0) * 40ms + 110ms);
     }
     .f1-tv-row.is-leader .f1-tv-fill {
-      background: linear-gradient(90deg, var(--team-color, #E10600), #0f172a);
+      background: linear-gradient(90deg, var(--team-color, #E10600) 0%, color-mix(in srgb, var(--team-color, #E10600) 76%, #ffffff) 100%);
+      box-shadow: 0 1px 6px color-mix(in srgb, var(--team-color, #E10600) 35%, transparent);
     }
 
     /* Unified F1-Style Match Scoreboard / Roster / Major Standby Cells */
@@ -1543,82 +1563,86 @@
       animation-delay: calc(var(--i, 0) * 55ms + 120ms);
     }
 
-    /* F1-Unified Broadcast Match Score Cards (2x2 Grid, Natural Fixed Proportions!) */
+    /* F1-Unified Broadcast Match Score Cards (2x2 Grid, Balanced Broadcast Proportions) */
     .cards-grid {
       width: 100%;
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
+      gap: 18px;
       align-content: center;
     }
     .cards-grid.single-item {
-      grid-template-columns: minmax(0, 680px);
+      grid-template-columns: minmax(0, 740px);
       justify-content: center;
     }
     .tv-match-card {
       display: flex;
       flex-direction: column;
       border-top: 3px solid var(--theme-accent, #E10600);
-      border-left: 1px solid rgba(255, 255, 255, 0.08);
-      border-right: 1px solid rgba(255, 255, 255, 0.08);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      border-left: 1px solid rgba(255, 255, 255, 0.085);
+      border-right: 1px solid rgba(255, 255, 255, 0.085);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.095);
       border-radius: 2px 2px 12px 12px;
-      background: linear-gradient(180deg, rgba(13, 18, 30, 0.9) 0%, rgba(8, 12, 20, 0.84) 100%);
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.032) 0%, transparent 48%),
+        linear-gradient(180deg, rgba(14, 19, 32, 0.92) 0%, rgba(8, 12, 20, 0.88) 100%);
       overflow: hidden;
-      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.36);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.38);
       animation: cardPopIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
       animation-delay: calc(var(--i, 0) * 65ms);
+    }
+    .tv-match-card.is-featured {
+      border-color: color-mix(in srgb, var(--theme-accent, #E10600) 42%, rgba(255, 255, 255, 0.16));
+      border-top: 3px solid var(--theme-accent, #E10600);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.48), 0 0 28px -8px var(--theme-glow, rgba(225, 6, 0, 0.32));
     }
     .tv-card-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      padding: 7px 18px;
+      padding: 10px 20px;
       background: rgba(255, 255, 255, 0.045);
       border-bottom: 1px solid rgba(255, 255, 255, 0.075);
-      font-size: 11px;
-      font-weight: 800;
+      font-size: 11.5px;
+      font-weight: 700;
       letter-spacing: 0.9px;
       text-transform: uppercase;
-      color: rgba(148, 163, 184, 0.9);
+      color: rgba(148, 163, 184, 0.92);
       font-variant-numeric: tabular-nums;
     }
     .tv-match-card.is-featured .tv-card-head {
-      background: linear-gradient(90deg, #f8fafc 0%, #e9eef5 100%);
-      color: #0b0e17;
-      border-bottom-color: rgba(15, 23, 42, 0.14);
+      background: linear-gradient(90deg, color-mix(in srgb, var(--theme-accent, #E10600) 20%, rgba(20, 26, 40, 0.94)) 0%, rgba(255, 255, 255, 0.045) 75%);
+      color: rgba(226, 232, 240, 0.92);
+      border-bottom-color: color-mix(in srgb, var(--theme-accent, #E10600) 28%, rgba(255, 255, 255, 0.08));
     }
     .tv-card-head-tag {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
       color: #f8fafc;
-    }
-    .tv-match-card.is-featured .tv-card-head-tag {
-      color: #0b0e17;
     }
     .tv-featured-dot {
       display: inline-block;
-      padding: 1px 6px;
+      padding: 2px 7px;
       border-radius: 4px;
       background: var(--theme-accent, #E10600);
       color: #ffffff;
       font-size: 10px;
-      font-weight: 900;
-      letter-spacing: 0.5px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
     }
     .tv-card-body {
-      padding: 20px 20px 16px;
+      padding: 28px 24px 26px;
       display: grid;
       grid-template-columns: 1fr auto 1fr;
       align-items: center;
-      gap: 14px;
+      gap: 16px;
     }
     .tv-card-side {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 11px;
       min-width: 0;
     }
     .tv-card-side.right {
@@ -1627,55 +1651,60 @@
     }
     .tv-card-bar {
       width: 5px;
-      height: 30px;
+      height: 36px;
       border-radius: 2px;
       flex-shrink: 0;
       background: var(--c, #3b82f6);
-      box-shadow: 0 0 10px var(--c, transparent);
+      box-shadow: 0 0 12px var(--c, transparent);
     }
     .tv-card-team {
-      font-size: clamp(16px, 1.55cqw, 21px);
-      font-weight: 900;
+      font-size: clamp(19px, 1.85cqw, 24px);
+      font-weight: 700;
       color: #ffffff;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      letter-spacing: 0.4px;
     }
     .tv-card-team.dim {
-      color: rgba(148, 163, 184, 0.68);
-      font-weight: 700;
+      color: rgba(203, 213, 225, 0.68);
+      font-weight: 400;
     }
     .tv-card-score {
-      font-size: clamp(20px, 2.05cqw, 27px);
-      font-weight: 900;
+      font-size: clamp(23px, 2.3cqw, 30px);
+      font-weight: 800;
       font-variant-numeric: tabular-nums;
       letter-spacing: 1.5px;
-      padding: 6px 16px;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.11);
+      padding: 8px 20px;
+      min-width: 130px;
+      text-align: center;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.085);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       color: #ffffff;
       white-space: nowrap;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
     }
     .tv-match-card.is-featured .tv-card-score {
       background: #f8fafc;
-      border-color: #f8fafc;
+      border-color: #ffffff;
       color: #0b0e17;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.32);
     }
     .tv-card-foot {
-      padding: 9px 18px 11px;
-      background: rgba(255, 255, 255, 0.025);
-      border-top: 1px solid rgba(255, 255, 255, 0.065);
-      font-size: 12.5px;
-      font-weight: 600;
-      color: rgba(203, 213, 225, 0.88);
+      padding: 11px 20px 13px;
+      background: rgba(255, 255, 255, 0.03);
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 13px;
+      font-weight: 400;
+      color: rgba(203, 213, 225, 0.86);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .tv-card-foot strong {
       color: #ffffff;
-      font-weight: 800;
+      font-weight: 700;
     }
 
     /* Match Cards Grid (legacy fallback kept minimal) */
@@ -2374,20 +2403,20 @@
     };
 
     const SLIDES = [
-      { id: "f1_race",     sportKey: "f1",       sport: "F1",  name: "F1 · 最近大奖赛排名",      pageSize: 10, color: "#E10600", accent2: "#ff6b35", glow: "rgba(225, 6, 0, 0.28)",    enabled: true },
-      { id: "f1_drv",      sportKey: "f1",       sport: "F1",  name: "F1 · 车手总积分榜(全员)",   pageSize: 9,  color: "#E10600", accent2: "#f59e0b", glow: "rgba(225, 6, 0, 0.25)",    enabled: true },
-      { id: "f1_con",      sportKey: "f1",       sport: "F1",  name: "F1 · 车队总积分榜(11队)",   pageSize: 6,  color: "#E10600", accent2: "#38bdf8", glow: "rgba(225, 6, 0, 0.24)",    enabled: true },
-      { id: "nba_games",   sportKey: "nba",      sport: "NBA", name: "NBA · 本周焦点赛果",        pageSize: 4,  color: "#F58426", accent2: "#3b82f6", glow: "rgba(245, 132, 38, 0.24)", enabled: true },
-      { id: "nba_stars",   sportKey: "nba",      sport: "NBA", name: "NBA · 本周高光球星榜",      pageSize: 8,  color: "#F58426", accent2: "#facc15", glow: "rgba(245, 132, 38, 0.25)", enabled: true },
+      { id: "f1_race",     sportKey: "f1",       sport: "F1",  name: "F1 · 最近大奖赛排名",      pageSize: 10, color: "#E10600", accent2: "#ff6b4a", glow: "rgba(225, 6, 0, 0.28)",    enabled: true },
+      { id: "f1_drv",      sportKey: "f1",       sport: "F1",  name: "F1 · 车手总积分榜(全员)",   pageSize: 9,  color: "#E10600", accent2: "#ff6b4a", glow: "rgba(225, 6, 0, 0.26)",    enabled: true },
+      { id: "f1_con",      sportKey: "f1",       sport: "F1",  name: "F1 · 车队总积分榜(11队)",   pageSize: 6,  color: "#E10600", accent2: "#ff6b4a", glow: "rgba(225, 6, 0, 0.26)",    enabled: true },
+      { id: "nba_games",   sportKey: "nba",      sport: "NBA", name: "NBA · 本周焦点赛果",        pageSize: 4,  color: "#F58426", accent2: "#fbbf24", glow: "rgba(245, 132, 38, 0.26)", enabled: true },
+      { id: "nba_stars",   sportKey: "nba",      sport: "NBA", name: "NBA · 本周高光球星榜",      pageSize: 8,  color: "#F58426", accent2: "#fbbf24", glow: "rgba(245, 132, 38, 0.26)", enabled: true },
       { id: "ucl_games",   sportKey: "ucl",      sport: "欧冠", name: "欧冠 · 最新比赛日赛果",     pageSize: 4,  color: "#3b82f6", accent2: "#60a5fa", glow: "rgba(59, 130, 246, 0.28)", enabled: true },
-      { id: "epl_table",   sportKey: "epl",      sport: "英超", name: "英超 · 实时积分榜",         pageSize: 10, color: "#9333ea", accent2: "#38bdf8", glow: "rgba(147, 51, 234, 0.28)", enabled: true },
-      { id: "epl_games",   sportKey: "epl",      sport: "英超", name: "英超 · 本周焦点赛果",       pageSize: 4,  color: "#9333ea", accent2: "#c084fc", glow: "rgba(147, 51, 234, 0.25)", enabled: true },
-      { id: "lol_games",   sportKey: "lol",      sport: "LOL", name: "英雄联盟 · 近期大赛赛果",    pageSize: 4,  color: "#C89B3C", accent2: "#0AC8B9", glow: "rgba(10, 200, 185, 0.22)", enabled: true },
-      { id: "lol_teams",   sportKey: "lol",      sport: "LOL", name: "英雄联盟 · 顶级战队阵容",    pageSize: 6,  color: "#C89B3C", accent2: "#f59e0b", glow: "rgba(200, 155, 60, 0.24)", enabled: true },
+      { id: "epl_table",   sportKey: "epl",      sport: "英超", name: "英超 · 实时积分榜",         pageSize: 10, color: "#9333ea", accent2: "#c084fc", glow: "rgba(147, 51, 234, 0.28)", enabled: true },
+      { id: "epl_games",   sportKey: "epl",      sport: "英超", name: "英超 · 本周焦点赛果",       pageSize: 4,  color: "#9333ea", accent2: "#c084fc", glow: "rgba(147, 51, 234, 0.28)", enabled: true },
+      { id: "lol_games",   sportKey: "lol",      sport: "LOL", name: "英雄联盟 · 近期大赛赛果",    pageSize: 4,  color: "#C89B3C", accent2: "#f0d078", glow: "rgba(200, 155, 60, 0.24)", enabled: true },
+      { id: "lol_teams",   sportKey: "lol",      sport: "LOL", name: "英雄联盟 · 顶级战队阵容",    pageSize: 6,  color: "#C89B3C", accent2: "#f0d078", glow: "rgba(200, 155, 60, 0.24)", enabled: true },
       { id: "val_rank",    sportKey: "val",      sport: "VCT", name: "无畏契约 · CN 战队实力榜",   pageSize: 8,  color: "#FF4655", accent2: "#fb7185", glow: "rgba(255, 70, 85, 0.28)",  enabled: true },
-      { id: "val_games",   sportKey: "val",      sport: "VCT", name: "无畏契约 · 本周大赛赛果",    pageSize: 4,  color: "#FF4655", accent2: "#f97316", glow: "rgba(255, 70, 85, 0.24)",  enabled: true },
-      { id: "olympics",    sportKey: "olympics", sport: "奥运", name: "奥运会 / 冬奥会 · 专题预留", pageSize: 5,  color: "#0ea5e9", accent2: "#facc15", glow: "rgba(14, 165, 233, 0.26)", enabled: false, reserved: true },
-      { id: "worldcup",    sportKey: "worldcup", sport: "世界杯", name: "FIFA 世界杯 · 专题预留",    pageSize: 4,  color: "#eab308", accent2: "#38bdf8", glow: "rgba(234, 179, 8, 0.26)",  enabled: false, reserved: true },
+      { id: "val_games",   sportKey: "val",      sport: "VCT", name: "无畏契约 · 本周大赛赛果",    pageSize: 4,  color: "#FF4655", accent2: "#fb7185", glow: "rgba(255, 70, 85, 0.28)",  enabled: true },
+      { id: "olympics",    sportKey: "olympics", sport: "奥运", name: "奥运会 / 冬奥会 · 专题预留", pageSize: 5,  color: "#0ea5e9", accent2: "#38bdf8", glow: "rgba(14, 165, 233, 0.26)", enabled: false, reserved: true },
+      { id: "worldcup",    sportKey: "worldcup", sport: "世界杯", name: "FIFA 世界杯 · 专题预留",    pageSize: 4,  color: "#eab308", accent2: "#fde047", glow: "rgba(234, 179, 8, 0.26)",  enabled: false, reserved: true },
     ];
 
     let sportsData = null;
@@ -2897,7 +2926,7 @@
                       <span class="tv-card-bar" style="--c:${esc(m.home_color)}"></span>
                       <span class="tv-card-team ${aWin ? "dim" : ""}">${esc(m.home_cn)}</span>
                     </div>
-                    <div class="tv-card-score">${m.home_score} - ${m.away_score}</div>
+                    <div class="tv-card-score">${m.home_score} : ${m.away_score}</div>
                     <div class="tv-card-side right">
                       <span class="tv-card-team ${hWin ? "dim" : ""}">${esc(m.away_cn)}</span>
                       <span class="tv-card-bar" style="--c:${esc(m.away_color)}"></span>
@@ -2965,7 +2994,7 @@
                       <span class="tv-card-bar" style="--c:${esc(m.home_color)}"></span>
                       <span class="tv-card-team ${aWin ? "dim" : ""}">${esc(m.home_cn)}</span>
                     </div>
-                    <div class="tv-card-score">${m.home_score} - ${m.away_score}</div>
+                    <div class="tv-card-score">${m.home_score} : ${m.away_score}</div>
                     <div class="tv-card-side right">
                       <span class="tv-card-team ${hWin ? "dim" : ""}">${esc(m.away_cn)}</span>
                       <span class="tv-card-bar" style="--c:${esc(m.away_color)}"></span>
@@ -3176,7 +3205,7 @@
                         <span class="tv-card-bar" style="--c:${esc(m.home_color)}"></span>
                         <span class="tv-card-team ${aWin ? "dim" : ""}">${esc(m.home_cn)}</span>
                       </div>
-                      <div class="tv-card-score">${m.home_score} - ${m.away_score}</div>
+                      <div class="tv-card-score">${m.home_score} : ${m.away_score}</div>
                       <div class="tv-card-side right">
                         <span class="tv-card-team ${hWin ? "dim" : ""}">${esc(m.away_cn)}</span>
                         <span class="tv-card-bar" style="--c:${esc(m.away_color)}"></span>
@@ -3337,8 +3366,15 @@
         }
       }
       try {
-        const res = await fetch("/api/data");
-        const json = await res.json();
+        let json = null;
+        for (let attempt = 0; attempt < 4; attempt++) {
+          try {
+            const res = await fetch("/api/data");
+            if (res.ok) { json = await res.json(); break; }
+          } catch (_) {}
+          await new Promise(r => setTimeout(r, 250 * (attempt + 1)));
+        }
+        if (!json) throw new Error("Failed to load /api/data");
         if (json.settings) {
           document.getElementById("proxyInput").value = json.settings.proxy_url || "";
           document.getElementById("programTitleInput").value = json.settings.program_title || "校园体育快讯 · SPORTS CENTER";
@@ -3980,7 +4016,11 @@
                 pauseAndSeekSubtree(child, bodyElapsed);
               }
             }
-            await waitPaint();
+            if (isNewSeg) {
+              await waitPaint();
+            } else {
+              void canvasEl.offsetWidth;
+            }
             return;
           }
 
@@ -3996,6 +4036,7 @@
           }
 
           if (seg.type === "same_sport" || seg.type === "same_slide") {
+            let didSwap = isNewSeg;
             if (isNewSeg) {
               activeSegIdx = segIdx;
               stingerSwapped = tMs >= seg.swapAtMs;
@@ -4022,6 +4063,7 @@
             } else {
               if (!stingerSwapped) {
                 stingerSwapped = true;
+                didSwap = true;
                 currentSlideIdx = seg.toSlide;
                 currentPage = seg.toPage;
                 paintStageContent(seg.type === "same_slide");
@@ -4036,7 +4078,11 @@
               }
               pauseAndSeekSubtree(body, Math.max(0, tMs - seg.swapAtMs));
             }
-            await waitPaint();
+            if (didSwap) {
+              await waitPaint();
+            } else {
+              void canvasEl.offsetWidth;
+            }
             return;
           }
 
@@ -4048,7 +4094,11 @@
               paintStageContent(false);
             }
             pauseAndSeekSubtree(body, tMs);
-            await waitPaint();
+            if (isNewSeg) {
+              await waitPaint();
+            } else {
+              void canvasEl.offsetWidth;
+            }
             return;
           }
 

@@ -49,6 +49,68 @@ def find_browser_exe() -> Optional[str]:
     return None
 
 
+_ENCODER_CACHE: Dict[str, Tuple[str, List[str], str]] = {}
+_ENCODER_CACHE_LOCK = threading.Lock()
+
+
+def probe_best_h264_encoder(ffmpeg_exe: str) -> Tuple[str, List[str], str]:
+    """Use NVIDIA NVENC if present (fast + clean); otherwise multi-core libx264 superfast + GOP-repeat."""
+    with _ENCODER_CACHE_LOCK:
+        cached = _ENCODER_CACHE.get(ffmpeg_exe)
+        if cached is not None:
+            return cached
+
+    creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    # Note: NVIDIA NVENC beats CPU libx264; integrated AMD AMF is slower than 16-thread libx264 + GOP-repeat.
+    candidates: List[Tuple[str, List[str], str]] = [
+        (
+            "h264_nvenc",
+            ["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr", "-cq", "18", "-b:v", "0", "-bf", "0", "-pix_fmt", "yuv420p"],
+            "FFmpeg NVENC GPU 硬件加速",
+        ),
+    ]
+    fallback: Tuple[str, List[str], str] = (
+        "libx264",
+        ["-c:v", "libx264", "-preset", "superfast", "-crf", "16", "-profile:v", "high", "-level", "4.2", "-bf", "0", "-pix_fmt", "yuv420p"],
+        "FFmpeg libx264 + 零重编码静帧复用",
+    )
+
+    chosen = fallback
+    for codec_name, codec_args, label in candidates:
+        test_cmd = [
+            ffmpeg_exe,
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=black:s=1920x1080:r=60:d=0.05",
+            *codec_args,
+            "-f",
+            "null",
+            "-",
+        ]
+        try:
+            r = subprocess.run(
+                test_cmd,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=4.0,
+                creationflags=creationflags,
+            )
+            if r.returncode == 0:
+                chosen = (codec_name, codec_args, label)
+                break
+        except Exception:
+            continue
+
+    with _ENCODER_CACHE_LOCK:
+        _ENCODER_CACHE[ffmpeg_exe] = chosen
+    return chosen
+
+
 def find_ffmpeg_exe(base_dir: Path) -> Optional[str]:
     """Locate portable FFmpeg inside project tools/ or system PATH."""
     candidates = [
@@ -303,7 +365,7 @@ class _HeadlessWorker:
                 "mobile": False,
             },
         )
-        for _ in range(100):
+        for _ in range(250):
             if cancel_event.is_set():
                 raise InterruptedError("已取消渲染")
             if self.cdp.eval_js("Boolean(window.__exportApi && window.__exportApi.isReady())"):
@@ -408,12 +470,16 @@ class RenderManager:
 
     def get_status(self) -> Dict[str, Any]:
         ffmpeg_exe = find_ffmpeg_exe(self.base_dir)
+        enc_label = "浏览器内置 H.264 编码器"
+        if ffmpeg_exe:
+            _, _, enc_name = probe_best_h264_encoder(ffmpeg_exe)
+            enc_label = f"{enc_name} · 智能去重"
         with self._lock:
             snap = dict(self._state)
             snap["exports_dir"] = str(self.exports_dir)
             snap["default_exports_dir"] = str(self.default_exports_dir)
             snap["has_ffmpeg"] = bool(ffmpeg_exe)
-            snap["encoder_engine"] = "便携版 FFmpeg (多核并发 · libx264)" if ffmpeg_exe else "浏览器内置 H.264 编码器"
+            snap["encoder_engine"] = enc_label
             return snap
 
     def receive_upload(self, job_id: str, blob: bytes) -> bool:
@@ -532,6 +598,7 @@ class RenderManager:
 
             if use_ffmpeg and ffmpeg_exe:
                 # Flatten timeline into exact ordered Capture Tasks: (task_id, seg_idx, t_ms, repeat, label)
+                # Static `hold` segments capture ONLY 1 frame instead of hundreds of identical frames!
                 tasks: List[Tuple[int, int, float, int, str]] = []
                 for seg_idx, seg in enumerate(segments):
                     seg_type = seg["type"]
@@ -543,14 +610,21 @@ class RenderManager:
                         for fi in range(seg_frames):
                             tasks.append((len(tasks), seg_idx, round(fi * frame_ms, 3), 1, seg_label))
 
-                # Launch up to 4 parallel workers when enough capture tasks exist
+                codec_name, codec_args, codec_label = probe_best_h264_encoder(ffmpeg_exe)
+
+                # Scale worker count up to 6 on multi-core CPUs (peak throughput without boot stampede)
                 cpu_cnt = os.cpu_count() or 4
-                desired_workers = min(4, max(1, cpu_cnt // 3)) if len(tasks) >= 20 else 1
+                if len(tasks) >= 100:
+                    desired_workers = min(6, max(2, (cpu_cnt + 2) // 3))
+                elif len(tasks) >= 24:
+                    desired_workers = min(4, max(2, cpu_cnt // 4))
+                else:
+                    desired_workers = 1
 
                 if desired_workers > 1:
                     self._update(
                         total_frames=total_frames,
-                        label=f"正在启动 {desired_workers} 路并发渲染通道（{fps}fps · 共 {total_frames} 帧）…",
+                        label=f"正在启动 {desired_workers} 路并发渲染通道（{fps}fps · 仅采集 {len(tasks)} 关键帧）…",
                         elapsed_sec=round(time.perf_counter() - t_start, 1),
                     )
                     extra_workers = [_HeadlessWorker(browser_exe, target_url, disable_gpu=True) for _ in range(desired_workers - 1)]
@@ -572,152 +646,244 @@ class RenderManager:
                         elapsed_sec=round(time.perf_counter() - t_start, 1),
                     )
 
-                # Spawn FFmpeg libx264 broadcast mastering encoder
-                ff_cmd = [
-                    ffmpeg_exe,
-                    "-y",
-                    "-hide_banner",
-                    "-loglevel",
-                    "error",
-                    "-f",
-                    "image2pipe",
-                    "-vcodec",
-                    "mjpeg",
-                    "-framerate",
-                    str(fps),
-                    "-i",
-                    "-",
-                    "-vf",
-                    f"scale={WIDTH}:{HEIGHT}:in_range=full:out_range=tv:flags=lanczos,format=yuv420p",
-                    "-c:v",
-                    "libx264",
-                    "-preset",
-                    "veryfast",
-                    "-crf",
-                    "16",
-                    "-pix_fmt",
-                    "yuv420p",
-                    "-colorspace",
-                    "bt709",
-                    "-color_primaries",
-                    "bt709",
-                    "-color_trc",
-                    "bt709",
-                    "-g",
-                    str(fps * 2),
-                    "-movflags",
-                    "+faststart",
-                    "-r",
-                    str(fps),
-                    str(out_path),
-                ]
-                ff_proc = subprocess.Popen(
-                    ff_cmd,
-                    stdin=subprocess.PIPE,
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.PIPE,
-                    creationflags=creationflags,
-                )
-                assert ff_proc.stdin is not None
+                frames_dir = Path(tempfile.mkdtemp(prefix="sports_frames_"))
+                try:
+                    n_w = len(workers)
+                    total_tasks = len(tasks)
 
-                # Ordered concurrent streaming buffer: workers fill slots, feeder streams in exact order to FFmpeg!
-                ready_cond = threading.Condition()
-                ready_slots: Dict[int, Tuple[bytes, int, str]] = {}
-                progress_frames = 0
-                worker_error: List[BaseException] = []
-                total_tasks = len(tasks)
+                    # Dynamic work-stealing chunk queue: keeps all workers 100% balanced even across heavy 3D stingers!
+                    chunk_size = 6
+                    chunks: List[List[Tuple[int, int, float, int, str]]] = [
+                        tasks[i : i + chunk_size] for i in range(0, total_tasks, chunk_size)
+                    ]
+                    chunk_idx = 0
+                    chunk_lock = threading.Lock()
 
-                def _feeder() -> None:
-                    nonlocal progress_frames
-                    next_tid = 0
-                    try:
-                        while next_tid < total_tasks:
-                            with ready_cond:
-                                while next_tid not in ready_slots and not self._cancel_event.is_set() and not worker_error:
-                                    ready_cond.wait(timeout=0.1)
+                    captured: List[Optional[Tuple[bytes, str, int, int]]] = [None] * total_tasks
+                    progress_frames = 0
+                    worker_error: List[BaseException] = []
+                    prog_lock = threading.Lock()
+                    shot_params = {"format": "jpeg", "quality": 92, "optimizeForSpeed": True}
+
+                    def _run_worker(w: _HeadlessWorker) -> None:
+                        nonlocal progress_frames, chunk_idx
+                        assert w.cdp is not None
+                        while not self._cancel_event.is_set() and not worker_error:
+                            with chunk_lock:
+                                if chunk_idx >= len(chunks):
+                                    return
+                                batch = chunks[chunk_idx]
+                                chunk_idx += 1
+                            for tid, seg_idx, t_ms, repeat_cnt, lbl in batch:
                                 if self._cancel_event.is_set() or worker_error:
                                     return
-                                img_bytes, repeat_cnt, lbl = ready_slots.pop(next_tid)
-                            for _ in range(repeat_cnt):
-                                if self._cancel_event.is_set():
-                                    return
-                                ff_proc.stdin.write(img_bytes)
-                            next_tid += 1
-                    except BaseException as exc:
-                        with ready_cond:
-                            worker_error.append(exc)
-                            ready_cond.notify_all()
+                                w.cdp.eval_js(f"window.__exportApi.seekSegment({seg_idx}, {t_ms})")
+                                shot = w.cdp.call("Page.captureScreenshot", shot_params)
+                                img_bytes = base64.b64decode(shot["data"])
+                                digest = hashlib.sha1(img_bytes).digest()
+                                fname = f"f_{tid:06d}.jpg"
+                                (frames_dir / fname).write_bytes(img_bytes)
+                                captured[tid] = (digest, fname, repeat_cnt, seg_idx)
+                                with prog_lock:
+                                    progress_frames += repeat_cnt
+                                    done_f = progress_frames
+                                if tid % 4 == 0 or repeat_cnt > 1 or done_f >= total_frames:
+                                    pct = min(84, int(done_f * 84 / max(1, total_frames)))
+                                    self._update(
+                                        rendered_frames=done_f,
+                                        percent=pct,
+                                        label=f"正在 {n_w} 路动态并发采集关键帧：{lbl}",
+                                        elapsed_sec=round(time.perf_counter() - t_start, 1),
+                                    )
 
-                feeder_thread = threading.Thread(target=_feeder, daemon=True)
-                feeder_thread.start()
-
-                # Contiguous task slicing preserves DOM/animation locality per worker!
-                n_w = len(workers)
-                slices: List[List[Tuple[int, int, float, int, str]]] = []
-                base_sz, rem = divmod(total_tasks, n_w)
-                cursor = 0
-                for wi in range(n_w):
-                    sz = base_sz + (1 if wi < rem else 0)
-                    slices.append(tasks[cursor : cursor + sz])
-                    cursor += sz
-
-                prog_lock = threading.Lock()
-                shot_params = {"format": "jpeg", "quality": 95, "optimizeForSpeed": True}
-
-                def _run_slice(w: _HeadlessWorker, task_slice: List[Tuple[int, int, float, int, str]]) -> None:
-                    nonlocal progress_frames
-                    assert w.cdp is not None
-                    for tid, seg_idx, t_ms, repeat_cnt, lbl in task_slice:
-                        if self._cancel_event.is_set() or worker_error:
-                            return
-                        w.cdp.eval_js(f"window.__exportApi.seekSegment({seg_idx}, {t_ms})")
-                        shot = w.cdp.call("Page.captureScreenshot", shot_params)
-                        img_bytes = base64.b64decode(shot["data"])
-                        with ready_cond:
-                            ready_slots[tid] = (img_bytes, repeat_cnt, lbl)
-                            ready_cond.notify_all()
-                        with prog_lock:
-                            progress_frames += repeat_cnt
-                            done_f = progress_frames
-                        if tid % 3 == 0 or repeat_cnt > 1 or done_f >= total_frames:
-                            pct = min(94, int(done_f * 94 / max(1, total_frames)))
-                            self._update(
-                                rendered_frames=done_f,
-                                percent=pct,
-                                label=f"正在并发渲染（{n_w}路）：{lbl}",
-                                elapsed_sec=round(time.perf_counter() - t_start, 1),
-                            )
-
-                with concurrent.futures.ThreadPoolExecutor(max_workers=n_w) as render_pool:
-                    futs = [render_pool.submit(_run_slice, workers[i], slices[i]) for i in range(n_w) if slices[i]]
-                    for f in futs:
-                        try:
-                            f.result()
-                        except BaseException as exc:
-                            with ready_cond:
+                    with concurrent.futures.ThreadPoolExecutor(max_workers=n_w) as render_pool:
+                        futs = [render_pool.submit(_run_worker, w) for w in workers]
+                        for f in futs:
+                            try:
+                                f.result()
+                            except BaseException as exc:
                                 worker_error.append(exc)
-                                ready_cond.notify_all()
 
-                with ready_cond:
-                    ready_cond.notify_all()
-                feeder_thread.join(timeout=30)
+                    if self._cancel_event.is_set():
+                        raise InterruptedError("已取消渲染")
+                    if worker_error:
+                        raise worker_error[0]
 
-                if self._cancel_event.is_set():
-                    raise InterruptedError("已取消渲染")
-                if worker_error:
-                    raise worker_error[0]
+                    # Shut down headless Edge workers immediately to give 100% CPU/RAM to parallel FFmpeg encoding!
+                    for w in workers:
+                        w.close()
+                    workers.clear()
 
-                self._update(
-                    status="muxing",
-                    percent=96,
-                    label="正在通过 FFmpeg 封装广播级 1080p H.264 MP4…",
-                    elapsed_sec=round(time.perf_counter() - t_start, 1),
-                )
-                ff_proc.stdin.close()
-                ff_stderr = ff_proc.stderr.read().decode("utf-8", errors="replace") if ff_proc.stderr else ""
-                rc = ff_proc.wait(timeout=60)
-                if rc != 0 or not out_path.is_file():
-                    raise RuntimeError(f"FFmpeg 编码失败 (code {rc}): {ff_stderr.strip()}")
+                    # Group captured items per segment + content-hash deduplication
+                    per_seg: List[List[List[Any]]] = [[] for _ in range(len(segments))]
+                    unique_entries = 0
+                    for item in captured:
+                        if item is None:
+                            continue
+                        digest, fname, rep, sidx = item
+                        bucket = per_seg[sidx]
+                        if bucket and bucket[-1][2] == digest:
+                            bucket[-1][1] += rep
+                        else:
+                            bucket.append([fname, rep, digest])
+                            unique_entries += 1
+
+                    skipped_frames = max(0, total_frames - unique_entries)
+                    self._update(
+                        status="muxing",
+                        percent=88,
+                        label=f"智能去重跳过 {skipped_frames} 重复帧，正在并行片段编码与零重编码拼接…",
+                        elapsed_sec=round(time.perf_counter() - t_start, 1),
+                    )
+
+                    timescale = fps * 1000
+                    x264_fallback = [
+                        "-c:v", "libx264", "-preset", "superfast", "-crf", "16",
+                        "-profile:v", "high", "-level", "4.2", "-bf", "0", "-pix_fmt", "yuv420p",
+                    ]
+                    active_enc_args = list(codec_args)
+                    used_label = codec_label
+
+                    def _encode_clip(playlist_file: Path, out_clip: Path, frame_cnt: int, enc_args: List[str]) -> None:
+                        cmd = [
+                            ffmpeg_exe,
+                            "-y",
+                            "-hide_banner",
+                            "-loglevel",
+                            "error",
+                            "-f",
+                            "concat",
+                            "-safe",
+                            "0",
+                            "-i",
+                            str(playlist_file),
+                            "-vf",
+                            f"scale={WIDTH}:{HEIGHT}:in_range=full:out_range=tv:flags=fast_bilinear,format=yuv420p,fps={fps}",
+                            "-frames:v",
+                            str(frame_cnt),
+                            *enc_args,
+                            "-g",
+                            str(fps),
+                            "-keyint_min",
+                            str(fps),
+                            "-sc_threshold",
+                            "0",
+                            "-colorspace",
+                            "bt709",
+                            "-color_primaries",
+                            "bt709",
+                            "-color_trc",
+                            "bt709",
+                            "-video_track_timescale",
+                            str(timescale),
+                            "-r",
+                            str(fps),
+                            str(out_clip),
+                        ]
+                        r = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, creationflags=creationflags, timeout=120)
+                        if r.returncode != 0:
+                            raise RuntimeError(r.stderr.decode("utf-8", errors="replace").strip())
+
+                    # Build per-segment encoding jobs:
+                    # - Static `hold` segments encode ONLY 1 second (fps frames) once, then repeat via lossless `-c copy`!
+                    # - Animated segments encode their deduplicated frames directly in parallel!
+                    seg_clip_jobs: List[Tuple[int, Path, Path, int]] = []
+                    seg_concat_refs: List[List[str]] = [[] for _ in range(len(segments))]
+
+                    for sidx, seg in enumerate(segments):
+                        entries = per_seg[sidx]
+                        if not entries:
+                            continue
+                        seg_frames = sum(int(e[1]) for e in entries)
+                        if seg["type"] == "hold" and len(entries) == 1 and seg_frames >= fps:
+                            fname = entries[0][0]
+                            full_secs, rem_frames = divmod(seg_frames, fps)
+                            # Encode 1 single 1-second GOP clip for this static hold!
+                            pl_1s = frames_dir / f"pl_s{sidx}_1s.txt"
+                            pl_1s.write_text(f"file '{fname}'\nduration 1.000000000\nfile '{fname}'\n", encoding="utf-8")
+                            clip_1s = frames_dir / f"clip_s{sidx}_1s.mp4"
+                            seg_clip_jobs.append((sidx, pl_1s, clip_1s, fps))
+                            seg_concat_refs[sidx].extend([clip_1s.name] * full_secs)
+                            if rem_frames > 0:
+                                pl_rem = frames_dir / f"pl_s{sidx}_rem.txt"
+                                dur_rem = rem_frames / float(fps)
+                                pl_rem.write_text(f"file '{fname}'\nduration {dur_rem:.9f}\nfile '{fname}'\n", encoding="utf-8")
+                                clip_rem = frames_dir / f"clip_s{sidx}_rem.mp4"
+                                seg_clip_jobs.append((sidx, pl_rem, clip_rem, rem_frames))
+                                seg_concat_refs[sidx].append(clip_rem.name)
+                        else:
+                            pl_lines: List[str] = []
+                            for fname, rep, _ in entries:
+                                dur_sec = rep / float(fps)
+                                pl_lines.append(f"file '{fname}'")
+                                pl_lines.append(f"duration {dur_sec:.9f}")
+                            pl_lines.append(f"file '{entries[-1][0]}'")
+                            pl_path = frames_dir / f"pl_s{sidx}.txt"
+                            pl_path.write_text("\n".join(pl_lines) + "\n", encoding="utf-8")
+                            clip_path = frames_dir / f"clip_s{sidx}.mp4"
+                            seg_clip_jobs.append((sidx, pl_path, clip_path, seg_frames))
+                            seg_concat_refs[sidx].append(clip_path.name)
+
+                    # Encode all short clips in parallel across CPU cores!
+                    enc_workers = min(4, max(1, (os.cpu_count() or 4) // 4))
+                    try:
+                        with concurrent.futures.ThreadPoolExecutor(max_workers=enc_workers) as enc_pool:
+                            futs = [
+                                enc_pool.submit(_encode_clip, pl, clp, fcnt, active_enc_args)
+                                for _, pl, clp, fcnt in seg_clip_jobs
+                            ]
+                            for f in futs:
+                                f.result()
+                    except Exception:
+                        if codec_name != "libx264":
+                            used_label = "FFmpeg libx264 + 零重编码静帧复用"
+                            with concurrent.futures.ThreadPoolExecutor(max_workers=enc_workers) as enc_pool:
+                                futs = [
+                                    enc_pool.submit(_encode_clip, pl, clp, fcnt, x264_fallback)
+                                    for _, pl, clp, fcnt in seg_clip_jobs
+                                ]
+                                for f in futs:
+                                    f.result()
+                        else:
+                            raise
+
+                    # Lossless `-c copy` stitch (~0.08 seconds!)
+                    final_clips: List[str] = []
+                    for refs in seg_concat_refs:
+                        final_clips.extend(refs)
+                    master_list = frames_dir / "master_clips.txt"
+                    master_list.write_text("\n".join(f"file '{c}'" for c in final_clips) + "\n", encoding="utf-8")
+
+                    stitch_cmd = [
+                        ffmpeg_exe,
+                        "-y",
+                        "-hide_banner",
+                        "-loglevel",
+                        "error",
+                        "-f",
+                        "concat",
+                        "-safe",
+                        "0",
+                        "-i",
+                        str(master_list),
+                        "-c",
+                        "copy",
+                        "-movflags",
+                        "+faststart",
+                        str(out_path),
+                    ]
+                    ff_proc = subprocess.Popen(
+                        stitch_cmd,
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.PIPE,
+                        creationflags=creationflags,
+                    )
+                    ff_stderr = ff_proc.stderr.read().decode("utf-8", errors="replace") if ff_proc.stderr else ""
+                    rc = ff_proc.wait(timeout=60)
+                    if rc != 0 or not out_path.is_file():
+                        raise RuntimeError(f"FFmpeg 封装拼接失败 (code {rc}): {ff_stderr.strip()}")
+                finally:
+                    shutil.rmtree(frames_dir, ignore_errors=True)
 
                 fsize = out_path.stat().st_size
                 mux_info = {
@@ -727,11 +893,13 @@ class RenderManager:
                     "height": HEIGHT,
                     "fps": fps,
                     "frame_count": total_frames,
+                    "unique_frames": unique_entries,
+                    "skipped_frames": skipped_frames,
                     "duration_sec": round(total_frames / float(fps), 2),
                     "file_size": fsize,
                     "size_mb": round(fsize / (1024 * 1024), 2),
                     "render_sec": round(time.perf_counter() - t_start, 1),
-                    "encoder": f"FFmpeg libx264 ({n_w}路并发)",
+                    "encoder": f"{used_label} ({n_w}路并发 · 跳过{skipped_frames}重复帧)",
                 }
             else:
                 # Fallback: Single-worker Browser WebCodecs H.264 + Pure-Python MP4 Muxer
