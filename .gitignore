@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+output/
+exports/
+tools/
+settings.json
+build/
+dist/
+*.spec
+.vscode/
+.DS_Store
+Thumbs.db

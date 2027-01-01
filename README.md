@@ -1,0 +1,138 @@
+<div align="center">
+
+# 🏆 Campus Weekly Sports
+
+### ✨ 过去一周国内外热门体育赛事采集 · 16:9 广播级模板 · 1080p 一键渲染工作台 ✨
+
+专为 **校园体育播报、每周体育快讯、社团短视频与大屏展示** 打造的轻量级工具  
+**6 大核心赛事 + 2 大国际大赛预留** · **统一 F1 官方电视转播视觉** · **3D 金属曲线变速转场** · **一键渲染 1920×1080 MP4**
+
+<p>
+  <a href="https://github.com/aikenwu-git/campus-weekly-sports/releases/latest">
+    <img src="https://img.shields.io/github/v/release/aikenwu-git/campus-weekly-sports?style=flat-square&logo=github&color=2563eb&label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC" alt="Latest Release" />
+  </a>
+  <img src="https://img.shields.io/badge/Python-3.9%2B-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.9+" />
+  <img src="https://img.shields.io/badge/依赖-零第三方库-10b981?style=flat-square" alt="Zero Dependencies" />
+  <img src="https://img.shields.io/badge/输出-1920%C3%971080%2025%2F30%2F50%2F60fps-e10600?style=flat-square" alt="1080p MP4 Export" />
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-f59e0b?style=flat-square" alt="MIT License" />
+  </a>
+</p>
+
+<p>
+  <a href="#-一键下载使用">⬇️ 一键下载</a> •
+  <a href="#-界面与成片预览">🖼️ 界面预览</a> •
+  <a href="#-覆盖赛事与亮点">✨ 核心亮点</a> •
+  <a href="#-源码运行">💻 源码运行</a> •
+  <a href="#-项目结构">🗂️ 项目结构</a>
+</p>
+
+</div>
+
+---
+
+## 🖼️ 界面与成片预览
+
+> 左侧超椭圆控制板一键拉取过去一周活跃赛事，右侧严格锁定 **16:9** 广播级预览舞台，支持直接一键渲染输出 **1920×1080** 标准 H.264 MP4 成片。
+
+<p align="center">
+  <img src="docs/preview-workbench.png" alt="主工作台与 16:9 广播舞台预览" width="96%" />
+</p>
+
+<details open>
+<summary>🎬 <strong>1920×1080 导出成片抽帧预览（F1 广播级分类表 & 3D 金属跨赛事转场）</strong></summary>
+<br />
+<p align="center">
+  <img src="docs/preview-f1-board.png" alt="F1 广播级前十完赛成绩表 1080p 导出帧" width="48%" />
+  &nbsp;
+  <img src="docs/preview-3d-stinger.png" alt="3D 金属跨赛事转场 1080p 导出帧" width="48%" />
+</p>
+</details>
+
+---
+
+## ⬇️ 一键下载使用
+
+前往右侧 **[📦 Releases（发布页）](https://github.com/aikenwu-git/campus-weekly-sports/releases/latest)** 下载对应版本：
+
+| 版本 | 适合人群 | 特点 |
+| :--- | :--- | :--- |
+| 🟢 **Windows 完整免安装版** (`CampusWeeklySports-*-win64-full.zip`) | **绝大多数同学 / 校园机房与广播站** | **免装 Python、内置便携版 FFmpeg**，解压后双击 `CampusWeeklySports.exe` 即可无黑框启动并一键导出 1080p 广播级 MP4 |
+| 🟡 **Windows 轻量单文件版** (`CampusWeeklySports-*-win64.exe`) | 想先快速预览或无需 FFmpeg 的用户 | 单个 EXE 双击运行，内置浏览器 H.264 编码器同样支持 1080p 导出 |
+| 🔵 **源码绿色版** (`CampusWeeklySports-*-portable-source.zip`) | 已装 Python 3.9+ 或希望二次定制的用户 | 零 `pip` 依赖，解压后双击 `启动体育模板工作台.vbs` 无黑框启动（可选放 `ffmpeg.exe` 到 `tools/` 目录开启 FFmpeg 并发管道） |
+
+> 💡 **贴心体验**：支持无黑框静默启动，关闭浏览器标签页后自动退出后台进程（渲染导出或选择目录期间自动保持运行不误退）；抓取后数据本地缓存，断网亦可离线预览与渲染。
+
+---
+
+## ✨ 覆盖赛事与亮点
+
+### 🏆 6 大常规赛事 + 2 大国际大赛预留
+
+| 项目 | 播报模板内容 | 说明 |
+| :--- | :--- | :--- |
+| 🏎️ **F1 一级方程式** | 最近大奖赛前十完赛成绩 + **全员车手总积分榜** + **全部 11 支车队总积分榜** | 全中文译名、官方车队色条、第 1 名纯白反色冠军条 |
+| 🏀 **NBA 美职篮** | 过去一周焦点比赛战报（含本场最佳球员） + 本周单场高分球星榜 | 自动筛选近 7 天完赛场次，2×2 广播卡片呈现 |
+| ⚽ **UEFA 欧冠 & 英超** | 欧冠最新比赛日战报 + **英超 20 队完整实时积分榜** + 英超本周赛果 | 主流豪门与俱乐部官方中文名及配色 |
+| 🎮 **英雄联盟（LoL）** | 官方赛事近期战果 + **LPL / LCK 顶级战队五路首发阵容表** | 上 / 野 / 中 / 下 / 辅五路垂直对齐 |
+| 🎯 **无畏契约（VCT）** | **CN 赛区战队实力榜** + 本周大赛赛果 | 覆盖 EDG / BLG / FPX / TE / WOL / XLG 等 CN 劲旅 |
+| 🏅 **奥运会 / 冬奥会 & FIFA 世界杯** | 底部专属 **「重大国际大赛专题（预留）」** 分区 | 非大赛周期自动跳过并展示倒计时，正赛开打自动激活 |
+
+### 🎬 广播级设计与高效渲染引擎
+
+- **📅 周五出稿友好（近 7 天自动筛活）**：默认开启「仅展示过去一周有比赛的项目」，自动识别并跳过当前休赛项目（标注 `休赛` / `预留`），仍支持随时手动勾选预览。
+- **📺 统一 F1 电视转播视觉**：全赛事统一 4 层几何斜切演播室背景、官方裁切正方形赛事 Logo（左上徽标 + 右下大水印）、冠军行/焦点战纯白反色高亮与自适应防裁切分页。
+- **🌀 2.5s AE 曲线变速 3D 金属转场**：双扇斜切碳纤 3D 装甲闸门 + 6 层 Z 轴厚度晶曜徽标碑 + 玻璃反光流光 + 3D 透视地面网格；同模板翻页保持主标题静止、同赛事柔和过渡、跨赛事自动触发 3D 转场。
+- **⚡ 4 路并发 1920×1080 MP4 一键导出**：严格锁定 **16:9 · 1920×1080 Full HD**，支持自选 **`25 / 30 / 50 / 60 fps`** 恒定帧率、统一 **`5 / 8 / 10 秒`**（默认 8 秒）展示时长、默认导出至系统「下载」目录并支持自定义选择目录，输出标准 `H.264 High · yuv420p (TV) · BT.709 · faststart` MP4，可直接导入 **剪映 / Premiere / DaVinci / 校园导播台**。
+- **🌐 直连优先 + 可选代理扩展**：所有赛事接口均为海外公开体育站，通常国内宽带可直接访问；如遇校园网海外限速，可在右上角「设置」中填入本地 HTTP 代理地址一键切换。
+
+---
+
+## 💻 源码运行
+
+仅需 **Python 3.9+**（无需 `pip install` 任何第三方包）与 Windows 自带 **Microsoft Edge / Chrome**：
+
+```bash
+# 1. 克隆仓库
+git clone https://github.com/aikenwu-git/campus-weekly-sports.git
+cd campus-weekly-sports
+
+# 2. 启动工作台（Windows 推荐直接双击「启动体育模板工作台.vbs」全程无黑框）
+python web_app.py
+```
+
+> 可选提速：将 Windows 便携版 `ffmpeg.exe` 放入项目 `tools/ffmpeg.exe`，导出时即自动启用 **4 路并发 + FFmpeg `libx264` 广播级封装管道**；不放则自动使用浏览器内置 H.264 编码器。
+
+---
+
+## 🗂️ 项目结构
+
+```text
+campus-weekly-sports/
+├── .github/workflows/
+│   └── release.yml             # 🏷️ 推送 v* 标签自动构建含便携 FFmpeg 的 Windows 发布包
+├── docs/
+│   ├── preview-workbench.png   # 🖼️ 主工作台与 16:9 舞台预览图
+│   ├── preview-f1-board.png    # 🖼️ F1 1080p 导出帧预览
+│   └── preview-3d-stinger.png  # 🖼️ 3D 金属跨赛事转场预览
+├── web/
+│   ├── index.html              # 🎨 16:9 广播模板舞台、3D 转场与一键导出控制台
+│   └── logos/*.png             # 🏅 8 大赛事正方形透明底广播 Logo
+├── web_app.py                  # 🌐 本地多线程 HTTP 服务（含心跳防误退与目录选择接口）
+├── renderer.py                 # 🎬 4 路并发离屏 1080p 渲染引擎（FFmpeg / WebCodecs 双引擎）
+├── mp4_muxer.py                # 📦 纯 Python 标准库 ISO-BMFF H.264 MP4 封装器
+├── fetchers.py                 # ⚡ 8 路并发体育赛事数据抓取器
+├── translations.py             # 🔤 车手、车队、俱乐部、国家队官方中文译名与品牌色表
+├── storage.py                  # 💾 本地数据缓存与用户设置持久化
+├── 启动体育模板工作台.vbs       # 🚀 Windows 无黑框一键启动器（推荐）
+├── 启动体育模板工作台.bat       # 🚀 Windows 快捷批处理启动器
+├── .gitignore
+├── LICENSE
+└── README.md
+```
+
+---
+
+## 📄 开源协议
+
+本项目基于 [MIT License](LICENSE) 开源，欢迎自由使用与二次定制。

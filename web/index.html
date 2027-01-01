@@ -1,0 +1,4135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>体育赛事广播模板工作台 · 过去一周赛果与榜单</title>
+  <style>
+    :root {
+      --bg: #eef1f6;
+      --surface: #ffffff;
+      --surface-soft: #f6f8fb;
+      --border: rgba(15, 23, 42, 0.08);
+      --border-strong: rgba(15, 23, 42, 0.14);
+      --text: #0f172a;
+      --text-sec: #334155;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-stinger: cubic-bezier(0.76, 0, 0.24, 1);
+      --shadow-panel: 0 1px 2px rgba(15, 23, 42, 0.03), 0 10px 30px -12px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    .sq-xl { border-radius: 24px; corner-shape: squircle; }
+    .sq-md { border-radius: 14px; corner-shape: squircle; }
+    .sq-sm { border-radius: 11px; corner-shape: squircle; }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      font-family: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(900px 520px at 10% -10%, rgba(225, 6, 0, 0.05), transparent 55%),
+        radial-gradient(900px 520px at 90% 110%, rgba(37, 99, 235, 0.07), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Main Workspace Layout */
+    .layout {
+      display: grid;
+      grid-template-columns: 342px 1fr;
+      gap: 16px;
+      height: 100vh;
+      max-width: 1700px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-panel);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    /* Left Control Sidebar */
+    .sidebar {
+      padding: 16px 16px 14px;
+      gap: 10px;
+      overflow: hidden;
+    }
+    .sidebar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .sidebar-head h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+
+    .active-filter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      corner-shape: squircle;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-sec);
+      flex-shrink: 0;
+    }
+    .active-filter-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .active-filter-row input[type="checkbox"] {
+      accent-color: var(--primary);
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+    }
+
+    .section-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.3px;
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Scrollable Slide Template List */
+    .slide-list-wrap {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .slide-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-right: 3px;
+    }
+    .slide-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6.5px 9px;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      corner-shape: squircle;
+      background: var(--surface-soft);
+      cursor: pointer;
+      transition: background-color 0.2s var(--ease-out), border-color 0.2s var(--ease-out), opacity 0.2s;
+      user-select: none;
+      flex-shrink: 0;
+    }
+    .slide-item.off-season {
+      opacity: 0.52;
+    }
+    .slide-item:hover {
+      background: #ffffff;
+      border-color: var(--border-strong);
+      opacity: 1;
+    }
+    .slide-item.active {
+      background: #ffffff;
+      border-color: rgba(37, 99, 235, 0.55);
+      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.1);
+      opacity: 1;
+    }
+    .slide-item input[type="checkbox"] {
+      accent-color: var(--primary);
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .slide-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .slide-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .week-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1.5px 6px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+    .week-badge.live { background: #dcfce7; color: #15803d; }
+    .week-badge.off  { background: #e2e8f0; color: #64748b; }
+    .week-badge.reserved { background: #fef3c7; color: #b45309; }
+
+    .slide-divider {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.4px;
+      padding: 6px 4px 2px;
+      margin-top: 4px;
+      border-top: 1px dashed var(--border-strong);
+      flex-shrink: 0;
+    }
+
+    /* Reserved Major Event Countdown Broadcast Card */
+    .major-standby {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+    .major-hero-card {
+      background: rgba(18, 24, 38, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-top: 4px solid var(--theme-accent, #f59e0b);
+      border-radius: 18px;
+      padding: 26px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      animation: cardPopIn 0.46s var(--ease-out) both;
+    }
+    .major-countdown-num {
+      font-size: 56px;
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -1px;
+      font-variant-numeric: tabular-nums;
+      background: linear-gradient(135deg, #ffffff 0%, var(--theme-accent-2, #facc15) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .major-side-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .major-mini-item {
+      background: rgba(18, 24, 38, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 13px;
+      padding: 13px 16px;
+      animation: rowSlideIn 0.44s var(--ease-out) both;
+      animation-delay: calc(var(--i, 0) * 60ms);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-sec);
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 11px;
+      corner-shape: squircle;
+      font-size: 12.5px;
+      font-family: inherit;
+      background: var(--surface-soft);
+      color: var(--text);
+      transition: all 0.2s var(--ease-out);
+    }
+    .field input:focus, .field select:focus {
+      outline: none;
+      background: #ffffff;
+      border-color: rgba(37, 99, 235, 0.65);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .mini-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    /* Buttons */
+    .btn {
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 11px;
+      corner-shape: squircle;
+      font-size: 12.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 0.18s var(--ease-out), border-color 0.18s var(--ease-out), box-shadow 0.2s var(--ease-out), transform 0.14s var(--ease-out);
+    }
+    .btn:hover:not(:disabled) {
+      background: #f8fafc;
+      border-color: rgba(15, 23, 42, 0.24);
+    }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.6; cursor: wait; }
+    .btn-primary {
+      background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+      border-color: rgba(29, 78, 216, 0.65);
+      color: #ffffff;
+      box-shadow: 0 3px 10px -2px rgba(37, 99, 235, 0.3);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+      box-shadow: 0 5px 14px -3px rgba(37, 99, 235, 0.4);
+    }
+    .btn-subtle {
+      background: var(--surface-soft);
+      border-color: transparent;
+      color: var(--text-sec);
+    }
+    .btn-subtle:hover:not(:disabled) {
+      background: #e9edf4;
+      color: var(--text);
+    }
+    .btn-playing {
+      background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+      border-color: #059669;
+      color: #ffffff;
+    }
+    .btn-sm { padding: 5.5px 10px; font-size: 12px; }
+    .btn-block { width: 100%; }
+
+    .spinner {
+      width: 13px;
+      height: 13px;
+      border: 2px solid rgba(255,255,255,0.35);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .sidebar-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding-top: 9px;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .status-line {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    /* Right Broadcast Stage Host */
+    .stage-panel {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow: hidden;
+    }
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    .stage-toolbar-left, .stage-toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .page-pills {
+      display: inline-flex;
+      gap: 4px;
+      background: var(--surface-soft);
+      padding: 3px;
+      border-radius: 10px;
+      corner-shape: squircle;
+    }
+    .page-pill {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      corner-shape: squircle;
+      cursor: pointer;
+      transition: all 0.2s var(--ease-out);
+    }
+    .page-pill.active {
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+
+    .stage-viewport {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #04070d;
+      border-radius: 18px;
+      corner-shape: squircle;
+      overflow: hidden;
+      position: relative;
+      padding: 14px;
+      container-type: size;
+    }
+    .stage-viewport:fullscreen {
+      border-radius: 0;
+      padding: 0;
+      background: #000000;
+    }
+    .stage-viewport.bg-green { background: #00b140; }
+    .stage-viewport.bg-blue { background: #0047bb; }
+
+    /* =====================================================================
+       STRICT 16:9 LOCKED PERSISTENT BROADCAST MOTION GRAPHICS CANVAS
+       ===================================================================== */
+    .broadcast-canvas {
+      width: min(calc(100cqw - 28px), calc((100cqh - 28px) * 16 / 9));
+      height: min(calc(100cqh - 28px), calc((100cqw - 28px) * 9 / 16));
+      aspect-ratio: 16 / 9;
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+      border-radius: 16px;
+      corner-shape: squircle;
+      display: flex;
+      flex-direction: column;
+      color: #f8fafc;
+      background: linear-gradient(135deg, #090d16 0%, #05070d 55%, #0c1220 100%);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .stage-viewport:fullscreen .broadcast-canvas,
+    body.stage-only .broadcast-canvas {
+      width: min(100cqw, calc(100cqh * 16 / 9));
+      height: min(100cqh, calc(100cqw * 9 / 16));
+      border-radius: 0;
+      border: none;
+    }
+    .stage-viewport.bg-green .broadcast-canvas,
+    .stage-viewport.bg-blue .broadcast-canvas {
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+    }
+    .stage-viewport.bg-green .bc-bg-layers,
+    .stage-viewport.bg-blue .bc-bg-layers {
+      display: none;
+    }
+
+    /* Multi-Layer Architectural Broadcast Studio Background */
+    .bc-bg-layers {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .bg-glow-ambient {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(62% 55% at 86% 12%, var(--theme-glow, rgba(225, 6, 0, 0.28)), transparent 68%),
+        radial-gradient(48% 50% at 10% 92%, rgba(56, 189, 248, 0.09), transparent 70%);
+      transition: background 0.5s var(--ease-out);
+    }
+    .bg-facet {
+      position: absolute;
+      inset: 0;
+      transition: opacity 0.45s var(--ease-out);
+    }
+    .bg-facet-1 {
+      background: linear-gradient(148deg, rgba(255, 255, 255, 0.042) 0%, rgba(255, 255, 255, 0.008) 55%, transparent 100%);
+      clip-path: polygon(54% 0%, 100% 0%, 100% 100%, 34% 100%);
+    }
+    .bg-facet-2 {
+      background: linear-gradient(160deg, var(--theme-glow, rgba(225, 6, 0, 0.16)) 0%, rgba(15, 23, 42, 0.04) 68%, transparent 100%);
+      clip-path: polygon(74% 0%, 100% 0%, 100% 72%, 58% 100%, 48% 100%);
+      opacity: 0.72;
+    }
+    .bg-facet-3 {
+      background: linear-gradient(125deg, rgba(255, 255, 255, 0.028) 0%, transparent 62%);
+      clip-path: polygon(0% 0%, 28% 0%, 12% 100%, 0% 100%);
+    }
+    .bg-bevel-lines {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(112deg, transparent 53.7%, rgba(255, 255, 255, 0.065) 53.85%, transparent 54.05%),
+        linear-gradient(112deg, transparent 71.7%, rgba(255, 255, 255, 0.045) 71.85%, transparent 72.05%),
+        linear-gradient(112deg, transparent 19.7%, rgba(255, 255, 255, 0.035) 19.85%, transparent 20.05%);
+    }
+    .bg-tech-grid {
+      position: absolute;
+      inset: 0;
+      opacity: 0.24;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.18) 1px, transparent 1px),
+        repeating-linear-gradient(
+          -35deg,
+          transparent 0px,
+          transparent 26px,
+          rgba(255, 255, 255, 0.022) 26px,
+          rgba(255, 255, 255, 0.022) 27px
+        );
+      background-size: 24px 24px, auto;
+      mask-image: linear-gradient(135deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.95) 60%, rgba(0,0,0,0.4) 100%);
+    }
+    .bg-watermark-wrap {
+      position: absolute;
+      right: -36px;
+      bottom: -52px;
+      width: 390px;
+      height: 390px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.075;
+      transform: rotate(-8deg);
+      filter: drop-shadow(0 0 40px var(--theme-glow, rgba(225, 6, 0, 0.35)));
+      transition: opacity 0.4s var(--ease-out);
+    }
+    .bg-watermark-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    /* Persistent top accent stripe (smooth color morph, never jolts on same-sport switch!) */
+    .bc-top-stripe {
+      position: relative;
+      z-index: 2;
+      height: 4px;
+      width: 100%;
+      background: linear-gradient(90deg, var(--theme-accent, #E10600) 0%, var(--theme-accent-2, #ff6b35) 55%, transparent 100%);
+      flex-shrink: 0;
+      transition: background 0.45s var(--ease-out);
+    }
+
+    /* Persistent Broadcast Header (stays rock-solid during same-template pagination!) */
+    .bc-header {
+      position: relative;
+      z-index: 2;
+      padding: 13px 28px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: linear-gradient(180deg, rgba(11, 15, 25, 0.82), rgba(11, 15, 25, 0.28));
+      flex-shrink: 0;
+    }
+    .bc-header-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+    .bc-header-logo {
+      width: 48px;
+      height: 48px;
+      flex-shrink: 0;
+      border-radius: 12px;
+      corner-shape: squircle;
+      background: rgba(15, 20, 32, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      transition: border-color 0.35s var(--ease-out), box-shadow 0.35s var(--ease-out);
+    }
+    .bc-header-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .bc-header-left {
+      min-width: 0;
+      transition: opacity 0.22s var(--ease-out), transform 0.26s var(--ease-out);
+    }
+    .bc-header-left.title-switching {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    .bc-sport-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.25px;
+      text-transform: uppercase;
+      color: var(--theme-accent-2, #ff5e57);
+      margin-bottom: 3px;
+    }
+    .bc-pill-badge {
+      background: var(--theme-accent, #E10600);
+      color: #ffffff;
+      padding: 2px 9px;
+      border-radius: 5px;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      transition: background-color 0.35s var(--ease-out);
+    }
+    .bc-page-badge {
+      background: rgba(255, 255, 255, 0.14);
+      color: #f8fafc;
+      padding: 2px 9px;
+      border-radius: 5px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      transition: opacity 0.2s;
+    }
+    .bc-main-title {
+      margin: 0;
+      font-size: clamp(19px, 2.05vw, 27px);
+      font-weight: 900;
+      letter-spacing: -0.3px;
+      line-height: 1.15;
+    }
+    .bc-header-right {
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .bc-program-tag {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.7px;
+      color: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 3px 11px;
+      border-radius: 99px;
+      display: inline-block;
+      margin-bottom: 4px;
+    }
+    .bc-sub-meta {
+      font-size: 11px;
+      color: rgba(226, 232, 240, 0.74);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Smooth body transition container (GPU-only silky speed-ramp) */
+    .bc-body {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      min-height: 0;
+      padding: 12px 28px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: safe center;
+      will-change: transform, opacity;
+      transition: opacity 0.28s cubic-bezier(0.65, 0, 0.35, 1), transform 0.34s cubic-bezier(0.65, 0, 0.35, 1);
+    }
+    .bc-body.exiting {
+      opacity: 0;
+      transform: translate3d(-20px, 0, 0);
+    }
+
+    @keyframes rowSlideIn {
+      from { opacity: 0; transform: translate3d(26px, 0, 0); }
+      to   { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    @keyframes cardPopIn {
+      from { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.975); }
+      to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @keyframes barGrow {
+      from { transform: scaleX(0); }
+      to   { transform: scaleX(1); }
+    }
+
+    /* =====================================================================
+       CINEMATIC 3D METALLIC BROADCAST STINGER (2.5s SPEED-RAMP CURVE)
+       Per-keyframe cubic-bezier curves: smooth ease-in-out -> slow-mo glide -> smooth accelerate-out
+       ===================================================================== */
+    .broadcast-canvas.stinger-active .bc-header,
+    .broadcast-canvas.stinger-active .bc-body {
+      will-change: transform;
+      animation: stageDepthPush 2.5s linear forwards;
+    }
+    @keyframes stageDepthPush {
+      0%   { transform: scale(1);     animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
+      30%  { transform: scale(0.955); animation-timing-function: linear; }
+      68%  { transform: scale(0.955); animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
+      100% { transform: scale(1); }
+    }
+
+    .bc-stinger {
+      position: absolute;
+      inset: 0;
+      z-index: 45;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      opacity: 0;
+      visibility: hidden;
+      perspective: 1450px;
+      transform-style: preserve-3d;
+    }
+    .bc-stinger.playing {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    /* Twin Interlocking 3D Beveled Carbon-Steel Shutters */
+    .stinger-door {
+      position: absolute;
+      inset: -8% -10%;
+      will-change: transform;
+      backface-visibility: hidden;
+    }
+    .stinger-door-left {
+      clip-path: polygon(0% 0%, 62% 0%, 48% 100%, 0% 100%);
+      background:
+        repeating-linear-gradient(-38deg, rgba(255,255,255,0.022) 0px, rgba(255,255,255,0.022) 2px, transparent 2px, transparent 10px),
+        radial-gradient(65% 65% at 45% 45%, rgba(255,255,255,0.06), transparent 70%),
+        linear-gradient(135deg, #0d1322 0%, #060911 58%, #0c1220 100%);
+      transform: translate3d(-110%, 0, 90px) rotateY(22deg);
+      box-shadow: 24px 0 70px rgba(0, 0, 0, 0.85);
+    }
+    .stinger-door-left::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        100.5deg,
+        transparent 52.8%,
+        var(--stinger-color, #E10600) 53.3%,
+        rgba(255, 255, 255, 0.85) 53.65%,
+        transparent 54.2%
+      );
+      filter: drop-shadow(0 0 14px var(--stinger-color, #E10600));
+    }
+    .stinger-door-right {
+      clip-path: polygon(58% 0%, 100% 0%, 100% 100%, 44% 100%);
+      background:
+        repeating-linear-gradient(-38deg, rgba(255,255,255,0.022) 0px, rgba(255,255,255,0.022) 2px, transparent 2px, transparent 10px),
+        radial-gradient(65% 65% at 55% 55%, var(--stinger-glow, rgba(225, 6, 0, 0.2)), transparent 70%),
+        linear-gradient(315deg, #0e1526 0%, #05080f 62%, #0a101d 100%);
+      transform: translate3d(110%, 0, 90px) rotateY(-22deg);
+      box-shadow: -24px 0 70px rgba(0, 0, 0, 0.85);
+    }
+    .stinger-door-right::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        100.5deg,
+        transparent 49.6%,
+        rgba(255, 255, 255, 0.7) 50.0%,
+        var(--stinger-color, #E10600) 50.45%,
+        transparent 51.1%
+      );
+    }
+    .bc-stinger.playing .stinger-door-left {
+      animation: stingerDoorLeft 2.5s linear forwards;
+    }
+    .bc-stinger.playing .stinger-door-right {
+      animation: stingerDoorRight 2.5s linear forwards;
+    }
+    @keyframes stingerDoorLeft {
+      0%   { transform: translate3d(-110%, 0, 90px) rotateY(22deg);  animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
+      30%  { transform: translate3d(0%, 0, 0px) rotateY(0deg);       animation-timing-function: linear; }
+      68%  { transform: translate3d(0%, 0, 0px) rotateY(0deg);       animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
+      100% { transform: translate3d(-112%, 0, 140px) rotateY(-18deg); }
+    }
+    @keyframes stingerDoorRight {
+      0%   { transform: translate3d(110%, 0, 90px) rotateY(-22deg);  animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
+      30%  { transform: translate3d(0%, 0, 0px) rotateY(0deg);       animation-timing-function: linear; }
+      68%  { transform: translate3d(0%, 0, 0px) rotateY(0deg);       animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
+      100% { transform: translate3d(112%, 0, 140px) rotateY(18deg); }
+    }
+
+    /* 3D Perspective Studio Floor Grid & Volumetric Spotlight */
+    .stinger-chamber-fx {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      opacity: 0;
+      perspective: 900px;
+      overflow: hidden;
+      will-change: opacity;
+    }
+    .bc-stinger.playing .stinger-chamber-fx {
+      animation: chamberFxFade 2.5s linear forwards;
+    }
+    @keyframes chamberFxFade {
+      0%, 16% { opacity: 0; animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+      34%     { opacity: 1; animation-timing-function: linear; }
+      68%     { opacity: 1; animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0); }
+      88%, 100% { opacity: 0; }
+    }
+    .stinger-spotlight {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(46% 58% at 50% 44%, var(--stinger-color, #E10600), transparent 72%),
+        radial-gradient(75% 42% at 50% 96%, var(--stinger-color, #E10600), transparent 75%);
+      opacity: 0.34;
+    }
+    .stinger-floor-grid {
+      position: absolute;
+      left: -30%;
+      right: -30%;
+      bottom: -36%;
+      height: 74%;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+      background-size: 46px 46px;
+      transform: rotateX(68deg);
+      transform-origin: center top;
+      mask-image: radial-gradient(ellipse 62% 72% at 50% 18%, rgba(0,0,0,0.85) 0%, transparent 74%);
+      opacity: 0.55;
+    }
+    .stinger-flare-beam {
+      position: absolute;
+      top: 50%;
+      left: -20%;
+      right: -20%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent 0%, var(--stinger-color, #E10600) 28%, #ffffff 50%, var(--stinger-color, #E10600) 72%, transparent 100%);
+      box-shadow: 0 0 28px 4px var(--stinger-color, #E10600);
+      transform: translateY(-34px) scaleX(0);
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+    .bc-stinger.playing .stinger-flare-beam {
+      animation: flareStrike 2.5s linear forwards;
+    }
+    @keyframes flareStrike {
+      0%, 20% { transform: translateY(-34px) scaleX(0);    opacity: 0;    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+      35%     { transform: translateY(-34px) scaleX(1.0);  opacity: 0.92; animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
+      68%     { transform: translateY(-34px) scaleX(0.68); opacity: 0.32; animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.35); }
+      86%, 100% { transform: translateY(-34px) scaleX(1.12); opacity: 0; }
+    }
+
+    /* 3D Extruded Glass-Metal Emblem Monolith + Kinetic Typography */
+    .stinger-logo-box {
+      position: relative;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      perspective: 1250px;
+      transform-style: preserve-3d;
+    }
+    .stinger-monolith-wrap {
+      position: relative;
+      width: 150px;
+      height: 150px;
+      transform-style: preserve-3d;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+    .bc-stinger.playing .stinger-monolith-wrap {
+      animation: monolith3DChoreo 2.5s linear forwards;
+    }
+    @keyframes monolith3DChoreo {
+      0%, 15% {
+        opacity: 0;
+        transform: translate3d(0, 22px, -210px) rotateY(-54deg) rotateX(12deg) scale(0.76);
+        animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      40% {
+        opacity: 1;
+        transform: translate3d(0, 0, 28px) rotateY(-12deg) rotateX(4deg) scale(1);
+        animation-timing-function: linear;
+      }
+      66% {
+        opacity: 1;
+        transform: translate3d(0, 0, 38px) rotateY(12deg) rotateX(-3deg) scale(1);
+        animation-timing-function: cubic-bezier(0.64, 0, 0.78, 0);
+      }
+      90%, 100% {
+        opacity: 0;
+        transform: translate3d(0, -14px, 210px) rotateY(44deg) rotateX(-11deg) scale(1.14);
+      }
+    }
+
+    /* Stacked physical Z-depth plates for true 3D thickness */
+    .monolith-plate {
+      position: absolute;
+      inset: 0;
+      border-radius: 34px;
+      corner-shape: squircle;
+      backface-visibility: visible;
+    }
+    .monolith-depth-4 {
+      transform: translateZ(-20px);
+      background: rgba(6, 9, 16, 0.92);
+      border: 2px solid var(--stinger-color, #E10600);
+      box-shadow: 0 26px 70px rgba(0, 0, 0, 0.8), 0 0 65px var(--stinger-color, #E10600);
+    }
+    .monolith-depth-3 {
+      transform: translateZ(-14px);
+      background: linear-gradient(145deg, #273248, #0f1522);
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
+    }
+    .monolith-depth-2 {
+      transform: translateZ(-8px);
+      background: linear-gradient(145deg, #334155, #141c2d);
+      border: 1.5px solid rgba(255, 255, 255, 0.34);
+    }
+    .monolith-depth-1 {
+      transform: translateZ(-2px);
+      background: linear-gradient(145deg, #1e293b, #0c1220);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+    }
+    .monolith-face {
+      transform: translateZ(4px);
+      background:
+        radial-gradient(85% 85% at 24% 18%, rgba(255, 255, 255, 0.16), transparent 60%),
+        linear-gradient(145deg, rgba(20, 28, 44, 0.95) 0%, rgba(8, 12, 22, 0.98) 100%);
+      border: 2px solid rgba(255, 255, 255, 0.42);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -14px 28px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+    .monolith-sheen {
+      position: absolute;
+      inset: -40%;
+      background: linear-gradient(115deg, transparent 36%, rgba(255, 255, 255, 0.48) 50%, transparent 64%);
+      transform: translateX(-115%);
+      will-change: transform;
+    }
+    .bc-stinger.playing .monolith-sheen {
+      animation: glassSheenSweep 2.5s linear forwards;
+    }
+    @keyframes glassSheenSweep {
+      0%, 28% { transform: translateX(-115%); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
+      66%, 100% { transform: translateX(115%); }
+    }
+    /* Floating Logo suspended in front of crystal face */
+    .stinger-emblem {
+      position: absolute;
+      inset: 22px;
+      transform: translateZ(26px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.72));
+    }
+    .stinger-emblem img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    /* Subtle 3D Orbiting Halo Ring */
+    .monolith-halo {
+      position: absolute;
+      inset: -26px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
+      border-top-color: var(--stinger-color, #E10600);
+      border-bottom-color: var(--stinger-color, #E10600);
+      transform: translateZ(-6px) rotateX(68deg) rotateZ(-18deg);
+      box-shadow: 0 0 24px var(--stinger-color, #E10600);
+      opacity: 0.75;
+    }
+
+    /* Kinetic Broadcast Typography (GPU transform + opacity only, zero layout jank) */
+    .stinger-typo {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      opacity: 0;
+      transform: translate3d(0, 18px, 20px);
+      will-change: transform, opacity;
+    }
+    .bc-stinger.playing .stinger-typo {
+      animation: stingerTypoReveal 2.5s linear forwards;
+    }
+    @keyframes stingerTypoReveal {
+      0%, 18% { opacity: 0; transform: translate3d(0, 22px, -40px) scale(0.94); animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+      40%     { opacity: 1; transform: translate3d(0, 0, 18px) scale(1);        animation-timing-function: linear; }
+      66%     { opacity: 1; transform: translate3d(0, 0, 24px) scale(1.015);    animation-timing-function: cubic-bezier(0.64, 0, 0.78, 0); }
+      88%, 100% { opacity: 0; transform: translate3d(0, -10px, 76px) scale(1.05); }
+    }
+    .stinger-title {
+      font-size: clamp(26px, 3vw, 38px);
+      font-weight: 900;
+      letter-spacing: 3.8px;
+      background: linear-gradient(180deg, #ffffff 15%, #cbd5e1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 6px 20px rgba(0, 0, 0, 0.65));
+      line-height: 1.15;
+    }
+    .stinger-rule {
+      width: 150px;
+      height: 3px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, transparent, var(--stinger-color, #E10600), #ffffff, var(--stinger-color, #E10600), transparent);
+      transform: scaleX(0);
+      will-change: transform, opacity;
+    }
+    .bc-stinger.playing .stinger-rule {
+      animation: ruleExpand 2.5s linear forwards;
+    }
+    @keyframes ruleExpand {
+      0%, 22% { transform: scaleX(0); opacity: 0; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+      42%     { transform: scaleX(1); opacity: 1; animation-timing-function: linear; }
+      66%     { transform: scaleX(1); opacity: 1; animation-timing-function: cubic-bezier(0.64, 0, 0.78, 0); }
+      86%, 100% { transform: scaleX(0); opacity: 0; }
+    }
+    .stinger-sub {
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 3.4px;
+      color: rgba(226, 232, 240, 0.86);
+      text-transform: uppercase;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+    }
+
+    /* =====================================================================
+       AUTHENTIC F1 TV CLASSIFICATION BOARD (NO FORCED VERTICAL STRETCHING)
+       ===================================================================== */
+    .f1-tv-board {
+      width: 100%;
+      height: auto;
+      max-height: 100%;
+      display: flex;
+      flex-direction: column;
+      border-top: 3px solid var(--theme-accent, #E10600);
+      background: linear-gradient(180deg, rgba(12, 16, 26, 0.88) 0%, rgba(8, 11, 19, 0.76) 100%);
+      border-radius: 2px 2px 12px 12px;
+      border-left: 1px solid rgba(255, 255, 255, 0.07);
+      border-right: 1px solid rgba(255, 255, 255, 0.07);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      overflow: hidden;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.38);
+    }
+    .f1-tv-colhead {
+      flex-shrink: 0;
+      display: grid;
+      align-items: center;
+      gap: 12px;
+      padding: 7px 20px;
+      background: rgba(255, 255, 255, 0.045);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+      color: rgba(148, 163, 184, 0.88);
+    }
+    .f1-tv-rows {
+      flex: 0 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: repeat(var(--rows, 10), minmax(36px, var(--row-max, 50px)));
+    }
+    .f1-tv-row {
+      display: grid;
+      align-items: center;
+      gap: 12px;
+      padding: 0 20px;
+      height: 100%;
+      min-height: 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+      background: rgba(11, 15, 24, 0.56);
+      animation: rowSlideIn 0.56s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation-delay: calc(var(--i, 0) * 38ms);
+    }
+    .f1-tv-row:nth-child(even) {
+      background: rgba(22, 29, 44, 0.42);
+    }
+    .f1-tv-row:last-child {
+      border-bottom: none;
+    }
+    /* Iconic F1 TV P1 Leader Solid White Bar (Unified across all sports!) */
+    .f1-tv-row.is-leader {
+      background: linear-gradient(90deg, #f8fafc 0%, #eef2f6 82%, #e2e8f0 100%) !important;
+      color: #0b0e17;
+      border-bottom: 2px solid rgba(15, 23, 42, 0.16);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    }
+    .f1-tv-pos {
+      font-size: clamp(14px, 1.3vw, 17px);
+      font-weight: 900;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      color: #e2e8f0;
+    }
+    .f1-tv-row.is-leader .f1-tv-pos {
+      color: #0b0e17;
+      font-size: clamp(15px, 1.45vw, 19px);
+    }
+    .f1-tv-driver-cell {
+      display: flex;
+      align-items: baseline;
+      gap: 9px;
+      min-width: 0;
+    }
+    .f1-tv-board.compact-board .f1-tv-rows {
+      --row-max: 68px;
+    }
+    .f1-tv-driver-cn {
+      flex-shrink: 0;
+      font-size: clamp(13.5px, 1.32vw, 17px);
+      font-weight: 900;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .f1-tv-row.is-leader .f1-tv-driver-cn {
+      color: #0b0e17;
+    }
+    .f1-tv-driver-en {
+      font-size: clamp(10.5px, 0.95vw, 12.5px);
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: rgba(148, 163, 184, 0.78);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .f1-tv-row.is-leader .f1-tv-driver-en {
+      color: rgba(15, 23, 42, 0.68);
+    }
+    .f1-tv-team-cell {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .f1-tv-team-bar {
+      width: 4px;
+      height: 18px;
+      border-radius: 2px;
+      flex-shrink: 0;
+      background: var(--team-color, #94a3b8);
+      box-shadow: 0 0 8px var(--team-color, transparent);
+    }
+    .f1-tv-row.is-leader .f1-tv-team-bar {
+      box-shadow: none;
+    }
+    .f1-tv-team-name {
+      font-size: clamp(12.5px, 1.15vw, 14.5px);
+      font-weight: 800;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .f1-tv-row.is-leader .f1-tv-team-name {
+      color: #1e293b;
+    }
+    .f1-tv-time {
+      text-align: right;
+      font-size: clamp(12.5px, 1.18vw, 15px);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+    .f1-tv-row.is-leader .f1-tv-time {
+      color: #0b0e17;
+      font-weight: 900;
+    }
+    .f1-tv-pts {
+      text-align: right;
+      font-size: clamp(13px, 1.25vw, 16px);
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+    .f1-tv-row.is-leader .f1-tv-pts {
+      color: #0b0e17;
+    }
+    .f1-tv-wins {
+      text-align: right;
+      font-size: clamp(11px, 0.98vw, 12.5px);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: rgba(148, 163, 184, 0.9);
+      white-space: nowrap;
+    }
+    .f1-tv-row.is-leader .f1-tv-wins {
+      color: var(--theme-accent, #b91c1c);
+      font-weight: 900;
+    }
+    .f1-tv-track {
+      height: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .f1-tv-row.is-leader .f1-tv-track {
+      background: rgba(15, 23, 42, 0.12);
+    }
+    .f1-tv-fill {
+      height: 100%;
+      width: var(--pct, 50%);
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--team-color, #E10600), rgba(255, 255, 255, 0.85));
+      transform-origin: left;
+      animation: barGrow 0.68s var(--ease-out) both;
+      animation-delay: calc(var(--i, 0) * 40ms + 110ms);
+    }
+    .f1-tv-row.is-leader .f1-tv-fill {
+      background: linear-gradient(90deg, var(--team-color, #E10600), #0f172a);
+    }
+
+    /* Unified F1-Style Match Scoreboard / Roster / Major Standby Cells */
+    .tv-date-tag {
+      font-size: clamp(11px, 1vw, 12.5px);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: rgba(148, 163, 184, 0.88);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .f1-tv-row.is-leader .tv-date-tag {
+      color: var(--theme-accent, #0f172a);
+      font-weight: 900;
+    }
+    .tv-match-side {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .tv-match-side.left {
+      justify-content: flex-end;
+      text-align: right;
+    }
+    .tv-match-side.right {
+      justify-content: flex-start;
+      text-align: left;
+    }
+    .tv-match-name {
+      font-size: clamp(13.5px, 1.3vw, 16.5px);
+      font-weight: 900;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tv-match-name.dim {
+      color: rgba(148, 163, 184, 0.72);
+      font-weight: 700;
+    }
+    .f1-tv-row.is-leader .tv-match-name {
+      color: #0b0e17;
+    }
+    .f1-tv-row.is-leader .tv-match-name.dim {
+      color: rgba(15, 23, 42, 0.56);
+    }
+    .tv-score-pill {
+      text-align: center;
+      font-size: clamp(14px, 1.38vw, 18px);
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 1px;
+      padding: 4px 10px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      white-space: nowrap;
+    }
+    .f1-tv-row.is-leader .tv-score-pill {
+      background: #0b0e17;
+      border-color: #0b0e17;
+      color: #ffffff;
+    }
+    .tv-meta-note {
+      font-size: clamp(11.5px, 1.02vw, 13px);
+      font-weight: 600;
+      color: rgba(203, 213, 225, 0.88);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tv-meta-note strong {
+      color: #ffffff;
+      font-weight: 800;
+    }
+    .f1-tv-row.is-leader .tv-meta-note {
+      color: rgba(15, 23, 42, 0.76);
+    }
+    .f1-tv-row.is-leader .tv-meta-note strong {
+      color: #0b0e17;
+    }
+    .tv-league-chip {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #e2e8f0;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .f1-tv-row.is-leader .tv-league-chip {
+      background: #0b0e17;
+      color: #ffffff;
+    }
+    .tv-lane-id {
+      font-size: clamp(12px, 1.1vw, 14px);
+      font-weight: 800;
+      color: #f8fafc;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 4px 6px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .f1-tv-row.is-leader .tv-lane-id {
+      color: #0b0e17;
+      background: rgba(15, 23, 42, 0.08);
+    }
+    .tv-countdown-val {
+      text-align: right;
+      font-size: clamp(16px, 1.6vw, 22px);
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+    .f1-tv-row.is-leader .tv-countdown-val {
+      color: #0b0e17;
+    }
+    .tv-standby-foot {
+      flex-shrink: 0;
+      padding: 10px 20px;
+      background: rgba(255, 255, 255, 0.035);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(203, 213, 225, 0.85);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* =====================================================================
+       STRICT COLUMN-ALIGNED LEADERBOARD GRIDS
+       ===================================================================== */
+    .f1-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 9px;
+    }
+    .f1-grid.two-col {
+      grid-template-columns: 1fr 1fr;
+      gap: 9px 14px;
+    }
+    .f1-row {
+      display: grid;
+      grid-template-columns: 36px 5px 98px 40px 88px 1fr;
+      align-items: center;
+      gap: 10px;
+      background: rgba(18, 24, 38, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 10px 14px;
+      animation: rowSlideIn 0.42s var(--ease-out) both;
+      animation-delay: calc(var(--i, 0) * 40ms);
+    }
+    .f1-pos {
+      font-size: 15.5px;
+      font-weight: 900;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      width: 34px;
+      height: 30px;
+      line-height: 30px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.09);
+      color: #e2e8f0;
+    }
+    .f1-pos.p1 { background: linear-gradient(135deg, #facc15, #eab308); color: #111827; }
+    .f1-pos.p2 { background: linear-gradient(135deg, #e2e8f0, #94a3b8); color: #0f172a; }
+    .f1-pos.p3 { background: linear-gradient(135deg, #fb923c, #c2410c); color: #ffffff; }
+
+    .team-stripe {
+      width: 5px;
+      height: 28px;
+      border-radius: 3px;
+      background: var(--team-color, #64748b);
+      box-shadow: 0 0 10px var(--team-color, transparent);
+    }
+
+    /* Independent strictly aligned text columns */
+    .col-name {
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .col-sub {
+      font-size: 13px;
+      font-weight: 600;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+    }
+    .col-code {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: rgba(148, 163, 184, 0.85);
+      letter-spacing: 0.5px;
+    }
+    .col-val {
+      text-align: right;
+      font-size: 16.5px;
+      font-weight: 800;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .col-extra {
+      text-align: right;
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(148, 163, 184, 0.92);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Animated Bar Standings (5–6 rows per page, strictly aligned fixed columns!) */
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .bar-row {
+      display: grid;
+      align-items: center;
+      gap: 14px;
+      background: rgba(18, 24, 38, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 13px;
+      padding: 12px 18px;
+      animation: rowSlideIn 0.44s var(--ease-out) both;
+      animation-delay: calc(var(--i, 0) * 52ms);
+    }
+    .bar-row.compact {
+      padding: 9.5px 18px;
+    }
+    .bar-track {
+      height: 13px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: var(--pct, 50%);
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--team-color, #3b82f6), rgba(255,255,255,0.88));
+      transform-origin: left;
+      animation: barGrow 0.72s var(--ease-out) both;
+      animation-delay: calc(var(--i, 0) * 55ms + 120ms);
+    }
+
+    /* F1-Unified Broadcast Match Score Cards (2x2 Grid, Natural Fixed Proportions!) */
+    .cards-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      align-content: center;
+    }
+    .cards-grid.single-item {
+      grid-template-columns: minmax(0, 680px);
+      justify-content: center;
+    }
+    .tv-match-card {
+      display: flex;
+      flex-direction: column;
+      border-top: 3px solid var(--theme-accent, #E10600);
+      border-left: 1px solid rgba(255, 255, 255, 0.08);
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 2px 2px 12px 12px;
+      background: linear-gradient(180deg, rgba(13, 18, 30, 0.9) 0%, rgba(8, 12, 20, 0.84) 100%);
+      overflow: hidden;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.36);
+      animation: cardPopIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation-delay: calc(var(--i, 0) * 65ms);
+    }
+    .tv-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 18px;
+      background: rgba(255, 255, 255, 0.045);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.075);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      color: rgba(148, 163, 184, 0.9);
+      font-variant-numeric: tabular-nums;
+    }
+    .tv-match-card.is-featured .tv-card-head {
+      background: linear-gradient(90deg, #f8fafc 0%, #e9eef5 100%);
+      color: #0b0e17;
+      border-bottom-color: rgba(15, 23, 42, 0.14);
+    }
+    .tv-card-head-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: #f8fafc;
+    }
+    .tv-match-card.is-featured .tv-card-head-tag {
+      color: #0b0e17;
+    }
+    .tv-featured-dot {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--theme-accent, #E10600);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+    }
+    .tv-card-body {
+      padding: 20px 20px 16px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 14px;
+    }
+    .tv-card-side {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .tv-card-side.right {
+      justify-content: flex-end;
+      text-align: right;
+    }
+    .tv-card-bar {
+      width: 5px;
+      height: 30px;
+      border-radius: 2px;
+      flex-shrink: 0;
+      background: var(--c, #3b82f6);
+      box-shadow: 0 0 10px var(--c, transparent);
+    }
+    .tv-card-team {
+      font-size: clamp(16px, 1.55vw, 21px);
+      font-weight: 900;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tv-card-team.dim {
+      color: rgba(148, 163, 184, 0.68);
+      font-weight: 700;
+    }
+    .tv-card-score {
+      font-size: clamp(20px, 2.05vw, 27px);
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 1.5px;
+      padding: 6px 16px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      color: #ffffff;
+      white-space: nowrap;
+    }
+    .tv-match-card.is-featured .tv-card-score {
+      background: #f8fafc;
+      border-color: #f8fafc;
+      color: #0b0e17;
+    }
+    .tv-card-foot {
+      padding: 9px 18px 11px;
+      background: rgba(255, 255, 255, 0.025);
+      border-top: 1px solid rgba(255, 255, 255, 0.065);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: rgba(203, 213, 225, 0.88);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tv-card-foot strong {
+      color: #ffffff;
+      font-weight: 800;
+    }
+
+    /* Match Cards Grid (legacy fallback kept minimal) */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 15px;
+    }
+    .match-card {
+      background: rgba(18, 24, 38, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 16px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      animation: cardPopIn 0.44s var(--ease-out) both;
+      animation-delay: calc(var(--i, 0) * 60ms);
+    }
+    .match-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: rgba(148, 163, 184, 0.92);
+      font-variant-numeric: tabular-nums;
+    }
+    .match-league-pill {
+      padding: 3px 9px;
+      border-radius: 7px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.1);
+      color: #e2e8f0;
+    }
+    .match-teams {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+    }
+    .match-side {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .match-side.right {
+      justify-content: flex-end;
+      text-align: right;
+    }
+    .side-color {
+      width: 5px;
+      height: 26px;
+      border-radius: 3px;
+      background: var(--c, #3b82f6);
+      flex-shrink: 0;
+    }
+    .side-name {
+      font-size: 17.5px;
+      font-weight: 800;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .side-name.dim { color: rgba(148, 163, 184, 0.7); font-weight: 600; }
+    .match-score-box {
+      font-size: 24px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 1px;
+      padding: 4px 14px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      white-space: nowrap;
+    }
+    .match-foot {
+      font-size: 12.5px;
+      color: #cbd5e1;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      padding-top: 9px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .match-foot strong { color: #93c5fd; }
+
+    /* WTT Match Report Card */
+    .report-card {
+      background: rgba(18, 24, 38, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-left: 4px solid #0ea5e9;
+      border-radius: 14px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      animation: cardPopIn 0.44s var(--ease-out) both;
+      animation-delay: calc(var(--i, 0) * 60ms);
+    }
+    .report-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #f8fafc;
+      line-height: 1.45;
+    }
+
+    /* LoL Team Roster Cards */
+    .roster-card {
+      background: rgba(18, 24, 38, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-top: 3px solid var(--team-color, #C89B3C);
+      border-radius: 15px;
+      padding: 17px 18px;
+      animation: cardPopIn 0.44s var(--ease-out) both;
+      animation-delay: calc(var(--i, 0) * 60ms);
+    }
+    .roster-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 13px;
+    }
+    .roster-team { font-size: 16.5px; font-weight: 800; color: #ffffff; }
+    .roster-players {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    .lane-chip {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 9px;
+      padding: 9px 5px;
+      text-align: center;
+    }
+    .lane-role { font-size: 11px; color: rgba(148, 163, 184, 0.9); margin-bottom: 4px; }
+    .lane-id {
+      font-size: 13px;
+      font-weight: 800;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Broadcast Footer */
+    .bc-footer {
+      position: relative;
+      z-index: 2;
+      padding: 8px 28px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: rgba(148, 163, 184, 0.88);
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(7, 10, 18, 0.68);
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .bc-progress-rail {
+      position: absolute;
+      z-index: 3;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .bc-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--theme-accent, #E10600);
+    }
+
+    /* Pure Stage Mode (/?stage=1) */
+    body.stage-only .layout { display: block; max-width: none; padding: 0; height: 100vh; }
+    body.stage-only .sidebar, body.stage-only .stage-toolbar { display: none !important; }
+    body.stage-only .stage-panel { height: 100vh; padding: 0; border: none; border-radius: 0; box-shadow: none; background: transparent; }
+    body.stage-only .stage-viewport { border-radius: 0; padding: 0; }
+    body.stage-only .broadcast-canvas { border-radius: 0; border: none; }
+    body.export-mode .bc-progress-rail { display: none !important; }
+    body.export-mode .bc-body,
+    body.export-mode .bc-header-left,
+    body.export-mode .bc-header,
+    body.export-mode .bc-top-stripe,
+    body.export-mode .bg-glow-ambient,
+    body.export-mode .bg-facet {
+      transition: none !important;
+    }
+
+    /* Export Render Modal UI */
+    .seg-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .seg-btn {
+      padding: 10px 12px;
+      border-radius: 12px;
+      corner-shape: squircle;
+      border: 1.5px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s var(--ease-out);
+    }
+    .seg-btn:hover { background: #eef2ff; border-color: #bfdbfe; }
+    .seg-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+    }
+    .seg-sub {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      opacity: 0.8;
+      margin-top: 2px;
+    }
+    .export-spec-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+    .export-dir-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 11px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      font-size: 11.5px;
+      color: #475569;
+    }
+    .export-dir-path {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-family: ui-monospace, Consolas, monospace;
+    }
+    .render-progress-box {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding: 13px 14px;
+      border-radius: 13px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+    }
+    .render-progress-box.visible { display: flex; }
+    .render-progress-track {
+      height: 10px;
+      border-radius: 99px;
+      background: rgba(37, 99, 235, 0.16);
+      overflow: hidden;
+    }
+    .render-progress-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #2563eb, #0ea5e9);
+      transition: width 0.25s var(--ease-out);
+    }
+    .btn.btn-export-cta {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.35);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18);
+    }
+    .btn.btn-export-cta:hover:not(:disabled) {
+      background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+      color: #ffffff;
+      border-color: #334155;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.28);
+      transform: translateY(-1px);
+    }
+
+    .stage-empty {
+      text-align: center;
+      color: rgba(226, 232, 240, 0.82);
+      padding: 40px;
+    }
+    .stage-empty h2 { margin: 0 0 8px; font-size: 21px; color: #ffffff; }
+
+    /* Settings Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.36);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.26s var(--ease-out), visibility 0.26s;
+    }
+    .modal-backdrop:not(.open),
+    .modal-backdrop:not(.open) * {
+      pointer-events: none !important;
+      visibility: hidden !important;
+    }
+    .modal-backdrop.open { opacity: 1; visibility: visible; pointer-events: auto; }
+    .modal {
+      background: #ffffff;
+      width: 100%;
+      max-width: 620px;
+      max-height: 84vh;
+      overflow-y: auto;
+      padding: 22px 24px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.24);
+      transform: translateY(10px) scale(0.97);
+      opacity: 0;
+      transition: transform 0.28s var(--ease-out), opacity 0.24s var(--ease-out);
+    }
+    .modal-backdrop.open .modal { transform: translateY(0) scale(1); opacity: 1; }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .modal-head h2 { margin: 0; font-size: 16.5px; }
+    .status-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+    .status-table th, .status-table td { padding: 7px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    .status-table th { background: var(--surface-soft); color: var(--muted); }
+
+    .toast {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      background: rgba(15, 23, 42, 0.92);
+      color: #ffffff;
+      padding: 9px 16px;
+      border-radius: 12px;
+      corner-shape: squircle;
+      font-size: 13px;
+      z-index: 200;
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: all 0.22s var(--ease-out);
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 99px; }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <!-- Left Control Board -->
+    <aside class="panel sq-xl sidebar">
+      <div class="sidebar-head">
+        <h1>体育广播模板控制板</h1>
+        <button class="btn btn-subtle btn-sm" onclick="openSettings()">⚙️ 设置</button>
+      </div>
+
+      <button class="btn btn-primary btn-block" id="fetchBtn" onclick="fetchAllSports()">
+        ⚡ 获取过去一周赛事数据
+      </button>
+
+      <div class="active-filter-row" title="自动跳过 F1/欧冠等本周休赛的项目，适合每周五快速出稿">
+        <label>
+          <input type="checkbox" id="onlyActiveWeekCheck" checked onchange="applyActiveWeekFilter(true)" />
+          仅展示过去一周有比赛的项目
+        </label>
+        <span id="activeCountTag" style="color:var(--primary);font-weight:700;">—</span>
+      </div>
+
+      <div class="slide-list-wrap">
+        <div class="section-label">
+          <span>模板画面（可手动勾选调整）</span>
+          <span id="slidePosHint">1 / 14</span>
+        </div>
+        <div class="slide-list" id="slideList"></div>
+      </div>
+
+      <div class="sidebar-controls">
+        <div class="mini-grid">
+          <div class="field">
+            <label for="intervalSelect">每页轮播时长</label>
+            <select id="intervalSelect" onchange="syncDurationFrom('preview')">
+              <option value="5">5 秒 / 页</option>
+              <option value="8" selected>8 秒 / 页</option>
+              <option value="10">10 秒 / 页</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="bgModeSelect">舞台背景</label>
+            <select id="bgModeSelect" onchange="applyBgMode()">
+              <option value="broadcast" selected>🎬 广播深色</option>
+              <option value="green">🟩 绿幕抠像</option>
+              <option value="blue">🟦 蓝幕抠像</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mini-grid">
+          <button class="btn btn-sm" id="autoPlayBtn" onclick="toggleAutoPlay()">▶ 自动轮播</button>
+          <button class="btn btn-sm" onclick="replayCurrent()">🔄 重播动画</button>
+        </div>
+        <div class="mini-grid">
+          <button class="btn btn-subtle btn-sm" onclick="copyBroadcastText()">📋 复制播报文案</button>
+          <button class="btn btn-subtle btn-sm" onclick="exportJson()">📦 导出 JSON</button>
+        </div>
+        <button class="btn btn-export-cta btn-sm btn-block" onclick="openExportModal()">🎬 一键导出 1080p 视频（MP4）</button>
+        <div class="status-line" id="statusLine">点击上方按钮抓取过去一周体育赛事</div>
+      </div>
+    </aside>
+
+    <!-- Right 16:9 Persistent Broadcast Motion Graphics Stage -->
+    <main class="panel sq-xl stage-panel">
+      <div class="stage-toolbar">
+        <div class="stage-toolbar-left">
+          <button class="btn btn-subtle btn-sm" onclick="stepPage(-1)">◀ 上一页</button>
+          <button class="btn btn-subtle btn-sm" onclick="stepPage(1)">下一页 ▶</button>
+          <div class="page-pills" id="pagePills" style="display:none;"></div>
+          <span style="font-size:12.5px;color:var(--muted);" id="currentSlideLabel">准备就绪</span>
+        </div>
+        <div class="stage-toolbar-right">
+          <button class="btn btn-subtle btn-sm" onclick="enterFullscreen()">⛶ 画布全屏</button>
+        </div>
+      </div>
+
+      <div class="stage-viewport" id="stageViewport">
+        <div class="broadcast-canvas" id="broadcastCanvas">
+          <!-- Multi-Layer Geometric Studio Background -->
+          <div class="bc-bg-layers" aria-hidden="true">
+            <div class="bg-glow-ambient"></div>
+            <div class="bg-facet bg-facet-1"></div>
+            <div class="bg-facet bg-facet-2"></div>
+            <div class="bg-facet bg-facet-3"></div>
+            <div class="bg-bevel-lines"></div>
+            <div class="bg-tech-grid"></div>
+            <div class="bg-watermark-wrap"><img id="bcBgWatermark" src="/logos/f1.png" alt="" /></div>
+          </div>
+
+          <div class="bc-top-stripe" id="bcTopStripe"></div>
+
+          <header class="bc-header" id="bcHeader">
+            <div class="bc-header-brand">
+              <div class="bc-header-logo" id="bcHeaderLogo">
+                <img id="bcHeaderLogoImg" src="/logos/f1.png" alt="" />
+              </div>
+              <div class="bc-header-left" id="bcHeaderLeft">
+                <div class="bc-sport-kicker">
+                  <span class="bc-pill-badge" id="bcPillBadge">SPORTS</span>
+                  <span class="bc-page-badge" id="bcPageBadge" style="display:none;">第 1 / 1 页</span>
+                  <span id="bcKicker">WEEKLY SPORTS BROADCAST</span>
+                </div>
+                <h2 class="bc-main-title" id="bcMainTitle">过去一周体育赛事广播模板</h2>
+              </div>
+            </div>
+            <div class="bc-header-right">
+              <div class="bc-program-tag" id="bcProgramTag">校园体育快讯 · SPORTS CENTER</div>
+              <div class="bc-sub-meta" id="bcSubMeta">点击左侧按钮拉取数据</div>
+            </div>
+          </header>
+
+          <section class="bc-body" id="bcBody">
+            <div class="stage-empty">
+              <h2>准备就绪 · 16:9 体育广播动画舞台</h2>
+              <p>点击左侧「获取过去一周赛事数据」，自动筛选本周活跃赛事并播放广播级模板动画</p>
+            </div>
+          </section>
+
+          <footer class="bc-footer">
+            <span id="bcFooterLeft">准备就绪</span>
+            <span id="bcFooterRight">—</span>
+          </footer>
+
+          <div class="bc-progress-rail"><div class="bc-progress-fill" id="bcProgressFill"></div></div>
+
+          <!-- Cross-Sport Full-Canvas 3D Metallic Broadcast Stinger Overlay -->
+          <div class="bc-stinger" id="bcStinger">
+            <div class="stinger-door stinger-door-left"></div>
+            <div class="stinger-door stinger-door-right"></div>
+            <div class="stinger-chamber-fx">
+              <div class="stinger-spotlight"></div>
+              <div class="stinger-floor-grid"></div>
+              <div class="stinger-flare-beam"></div>
+            </div>
+            <div class="stinger-logo-box">
+              <div class="stinger-monolith-wrap">
+                <div class="monolith-halo"></div>
+                <div class="monolith-plate monolith-depth-4"></div>
+                <div class="monolith-plate monolith-depth-3"></div>
+                <div class="monolith-plate monolith-depth-2"></div>
+                <div class="monolith-plate monolith-depth-1"></div>
+                <div class="monolith-plate monolith-face">
+                  <div class="monolith-sheen"></div>
+                </div>
+                <div class="stinger-emblem" id="stingerEmblem"></div>
+              </div>
+              <div class="stinger-typo">
+                <div class="stinger-title" id="stingerTitle">F1</div>
+                <div class="stinger-rule"></div>
+                <div class="stinger-sub" id="stingerSub">FORMULA 1</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- 1080p Video Export Modal -->
+  <div class="modal-backdrop" id="exportBackdrop" inert onclick="if(event.target===this) closeExportModal()">
+    <div class="modal sq-xl" style="max-width:560px;">
+      <div class="modal-head">
+        <h2>🎬 渲染导出 1080p 广播视频</h2>
+        <button class="btn btn-subtle btn-sm" onclick="closeExportModal()">关闭</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="export-spec-bar">
+          <span>固定画面规格：16:9 · 1920 × 1080 Full HD</span>
+          <span id="exportEngineBadge" style="color:var(--primary);">FFmpeg libx264</span>
+        </div>
+
+        <div class="field">
+          <label>选择导出帧率（恒定帧率 CFR · 推荐 50/60 帧更丝滑）</label>
+          <div class="seg-group" style="grid-template-columns:repeat(4,1fr);">
+            <button type="button" class="seg-btn" id="fpsBtn25" onclick="selectExportFps(25)">
+              25 帧
+              <span class="seg-sub">PAL 标准</span>
+            </button>
+            <button type="button" class="seg-btn" id="fpsBtn30" onclick="selectExportFps(30)">
+              30 帧
+              <span class="seg-sub">常规标准</span>
+            </button>
+            <button type="button" class="seg-btn active" id="fpsBtn50" onclick="selectExportFps(50)">
+              50 帧
+              <span class="seg-sub">广电丝滑</span>
+            </button>
+            <button type="button" class="seg-btn" id="fpsBtn60" onclick="selectExportFps(60)">
+              60 帧
+              <span class="seg-sub">极致流畅</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="mini-grid">
+          <div class="field">
+            <label for="exportScopeSelect">导出内容范围</label>
+            <select id="exportScopeSelect" onchange="updateExportEstimate()">
+              <option value="enabled" selected>全部已勾选模板（自动串联）</option>
+              <option value="current">仅导出当前预览模板</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="exportHoldSelect">每页轮播时长（与预览同步）</label>
+            <select id="exportHoldSelect" onchange="syncDurationFrom('export')">
+              <option value="5">5 秒 / 页</option>
+              <option value="8" selected>8 秒 / 页</option>
+              <option value="10">10 秒 / 页</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="switch-label" style="font-size:12.5px;color:#334155;">
+          <input type="checkbox" id="exportOpeningCheck" checked onchange="updateExportEstimate()" />
+          <span>片头包含首个赛事的 3D 金属转场开场</span>
+          <span id="exportEstBadge" style="margin-left:auto;color:var(--primary);font-weight:700;">—</span>
+        </label>
+
+        <div>
+          <div class="section-label">
+            <span>视频导出目录（默认系统下载文件夹）</span>
+            <button type="button" style="border:none;background:none;color:var(--primary);font-size:11.5px;font-weight:700;cursor:pointer;padding:0;" onclick="resetExportDir()">恢复默认下载</button>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input type="text" id="exportDirInput" placeholder="输入路径或点击右侧选择目录" style="flex:1;min-width:0;padding:7px 10px;border:1px solid var(--border-strong);border-radius:10px;font-size:12px;font-family:ui-monospace,Consolas,monospace;background:#f8fafc;color:var(--text);" onchange="applyCustomExportDir()" />
+            <button type="button" class="btn btn-subtle btn-sm" id="pickDirBtn" style="padding:7px 10px;font-size:12px;flex-shrink:0;" onclick="pickExportDir()">📁 选择目录</button>
+            <button type="button" class="btn btn-subtle btn-sm" style="padding:7px 10px;font-size:12px;flex-shrink:0;" onclick="openExportsFolder('')">📂 打开</button>
+          </div>
+        </div>
+
+        <div class="render-progress-box" id="renderProgressBox">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:700;color:#1e3a8a;">
+            <span id="renderStatusLabel">准备渲染…</span>
+            <span id="renderPercentLabel">0%</span>
+          </div>
+          <div class="render-progress-track">
+            <div class="render-progress-bar" id="renderProgressBar"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#475569;">
+            <span id="renderDetailLabel">正在初始化离屏 1080p 渲染通道</span>
+            <button class="btn btn-subtle btn-sm" id="renderCancelBtn" style="padding:4px 10px;font-size:11px;" onclick="cancelVideoExport()">取消渲染</button>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:10px;">
+          <button class="btn btn-subtle btn-sm" id="exportLocateBtn" style="display:none;" onclick="openExportsFolder(lastExportedFilename)">📂 定位成片文件</button>
+          <button class="btn btn-primary btn-sm" id="startExportBtn" onclick="startVideoExport()">🚀 一键渲染导出 MP4</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsBackdrop" inert onclick="if(event.target===this) closeSettings()">
+    <div class="modal sq-xl">
+      <div class="modal-head">
+        <h2>控制板与数据源设置</h2>
+        <button class="btn btn-subtle btn-sm" onclick="closeSettings()">关闭</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="field">
+          <label for="programTitleInput">舞台右上角节目名称</label>
+          <input type="text" id="programTitleInput" value="校园体育快讯 · SPORTS CENTER" oninput="syncProgramTag()" />
+        </div>
+        <div class="field">
+          <label for="proxyInput">可选 HTTP 代理地址（留空表示直连）</label>
+          <input type="text" id="proxyInput" placeholder="例如：http://127.0.0.1:7890" />
+        </div>
+        <div style="display:flex;justify-content:flex-end;">
+          <button class="btn btn-primary btn-sm" onclick="saveSettingsToServer()">保存设置</button>
+        </div>
+        <div>
+          <div class="section-label"><span>赛事抓取与本周活跃状态（含底部大赛预留）</span></div>
+          <div id="statusTableWrap" style="font-size:12.5px;color:var(--muted);">尚未执行抓取</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /* Official Cropped Square Sport Logos (Header, Watermark & Cross-Sport Stinger) */
+    const SPORT_LOGOS = {
+      f1: {
+        title: "F1 一级方程式",
+        sub: "FORMULA 1 WORLD CHAMPIONSHIP",
+        color: "#E10600",
+        logo: "/logos/f1.png"
+      },
+      nba: {
+        title: "NBA 美职篮",
+        sub: "NATIONAL BASKETBALL ASSOCIATION",
+        color: "#F58426",
+        logo: "/logos/nba.png"
+      },
+      ucl: {
+        title: "UEFA 欧冠联赛",
+        sub: "UEFA CHAMPIONS LEAGUE",
+        color: "#2563eb",
+        logo: "/logos/ucl.png"
+      },
+      epl: {
+        title: "英超联赛",
+        sub: "ENGLISH PREMIER LEAGUE",
+        color: "#9333ea",
+        logo: "/logos/epl.png"
+      },
+      lol: {
+        title: "英雄联盟赛事",
+        sub: "LEAGUE OF LEGENDS ESPORTS",
+        color: "#C89B3C",
+        logo: "/logos/lol.png"
+      },
+      val: {
+        title: "无畏契约 VCT",
+        sub: "VALORANT CHAMPIONS TOUR",
+        color: "#FF4655",
+        logo: "/logos/val.png"
+      },
+      olympics: {
+        title: "奥运会 / 冬奥会",
+        sub: "OLYMPIC & WINTER GAMES",
+        color: "#0ea5e9",
+        logo: "/logos/olympics.png"
+      },
+      worldcup: {
+        title: "FIFA 世界杯",
+        sub: "FIFA WORLD CUP",
+        color: "#eab308",
+        logo: "/logos/worldcup.png"
+      }
+    };
+
+    const SLIDES = [
+      { id: "f1_race",     sportKey: "f1",       sport: "F1",  name: "F1 · 最近大奖赛排名",      pageSize: 10, color: "#E10600", accent2: "#ff6b35", glow: "rgba(225, 6, 0, 0.28)",    enabled: true },
+      { id: "f1_drv",      sportKey: "f1",       sport: "F1",  name: "F1 · 车手总积分榜(全员)",   pageSize: 9,  color: "#E10600", accent2: "#f59e0b", glow: "rgba(225, 6, 0, 0.25)",    enabled: true },
+      { id: "f1_con",      sportKey: "f1",       sport: "F1",  name: "F1 · 车队总积分榜(11队)",   pageSize: 6,  color: "#E10600", accent2: "#38bdf8", glow: "rgba(225, 6, 0, 0.24)",    enabled: true },
+      { id: "nba_games",   sportKey: "nba",      sport: "NBA", name: "NBA · 本周焦点赛果",        pageSize: 4,  color: "#F58426", accent2: "#3b82f6", glow: "rgba(245, 132, 38, 0.24)", enabled: true },
+      { id: "nba_stars",   sportKey: "nba",      sport: "NBA", name: "NBA · 本周高光球星榜",      pageSize: 8,  color: "#F58426", accent2: "#facc15", glow: "rgba(245, 132, 38, 0.25)", enabled: true },
+      { id: "ucl_games",   sportKey: "ucl",      sport: "欧冠", name: "欧冠 · 最新比赛日赛果",     pageSize: 4,  color: "#3b82f6", accent2: "#60a5fa", glow: "rgba(59, 130, 246, 0.28)", enabled: true },
+      { id: "epl_table",   sportKey: "epl",      sport: "英超", name: "英超 · 实时积分榜",         pageSize: 10, color: "#9333ea", accent2: "#38bdf8", glow: "rgba(147, 51, 234, 0.28)", enabled: true },
+      { id: "epl_games",   sportKey: "epl",      sport: "英超", name: "英超 · 本周焦点赛果",       pageSize: 4,  color: "#9333ea", accent2: "#c084fc", glow: "rgba(147, 51, 234, 0.25)", enabled: true },
+      { id: "lol_games",   sportKey: "lol",      sport: "LOL", name: "英雄联盟 · 近期大赛赛果",    pageSize: 4,  color: "#C89B3C", accent2: "#0AC8B9", glow: "rgba(10, 200, 185, 0.22)", enabled: true },
+      { id: "lol_teams",   sportKey: "lol",      sport: "LOL", name: "英雄联盟 · 顶级战队阵容",    pageSize: 6,  color: "#C89B3C", accent2: "#f59e0b", glow: "rgba(200, 155, 60, 0.24)", enabled: true },
+      { id: "val_rank",    sportKey: "val",      sport: "VCT", name: "无畏契约 · CN 战队实力榜",   pageSize: 8,  color: "#FF4655", accent2: "#fb7185", glow: "rgba(255, 70, 85, 0.28)",  enabled: true },
+      { id: "val_games",   sportKey: "val",      sport: "VCT", name: "无畏契约 · 本周大赛赛果",    pageSize: 4,  color: "#FF4655", accent2: "#f97316", glow: "rgba(255, 70, 85, 0.24)",  enabled: true },
+      { id: "olympics",    sportKey: "olympics", sport: "奥运", name: "奥运会 / 冬奥会 · 专题预留", pageSize: 5,  color: "#0ea5e9", accent2: "#facc15", glow: "rgba(14, 165, 233, 0.26)", enabled: false, reserved: true },
+      { id: "worldcup",    sportKey: "worldcup", sport: "世界杯", name: "FIFA 世界杯 · 专题预留",    pageSize: 4,  color: "#eab308", accent2: "#38bdf8", glow: "rgba(234, 179, 8, 0.26)",  enabled: false, reserved: true },
+    ];
+
+    let sportsData = null;
+    let currentSlideIdx = 0;
+    let currentPage = 0;
+    let renderedSlideId = null;
+    let renderedSportKey = null;
+    let isTransitioning = false;
+    let autoPlayTimer = null;
+    let progressRaf = null;
+    const urlParams = new URLSearchParams(window.location.search);
+    const isStageOnly = urlParams.get("stage") === "1";
+    const isExportMode = urlParams.get("export") === "1";
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function fmtPts(v) {
+      const n = Number(v || 0);
+      return Number.isInteger(n) ? String(n) : n.toFixed(1);
+    }
+
+    function isSportActiveThisWeek(sportKey) {
+      if (!sportsData || !sportsData[sportKey]) return false;
+      return Boolean(sportsData[sportKey].active_this_week);
+    }
+
+    /* Full data per template: F1 shows ALL 22+ drivers & ALL 11 constructors via clean pagination! */
+    function getSlideItems(slideId) {
+      if (!sportsData) return [];
+      switch (slideId) {
+        case "f1_race":     return (sportsData.f1?.last_race?.results || []).slice(0, 10);
+        case "f1_drv":      return (sportsData.f1?.driver_standings || []);        // All 22–25 drivers!
+        case "f1_con":      return (sportsData.f1?.constructor_standings || []);   // All 11 constructors!
+        case "nba_games":   return (sportsData.nba?.games || []).slice(0, 12);
+        case "nba_stars":   return (sportsData.nba?.top_players || []).slice(0, 16);
+        case "ucl_games":   return (sportsData.ucl?.matches || []).slice(0, 12);
+        case "epl_table":   return (sportsData.epl?.standings || []).slice(0, 20); // All 20 EPL clubs!
+        case "epl_games":   return (sportsData.epl?.matches || []).slice(0, 12);
+        case "lol_games":   return (sportsData.lol?.matches || []).slice(0, 12);
+        case "lol_teams":   return (sportsData.lol?.rosters || []).slice(0, 12);
+        case "val_rank":    return (sportsData.val?.rankings || []).slice(0, 16);
+        case "val_games":   return (sportsData.val?.matches || []).slice(0, 12);
+        case "olympics":    return (sportsData.olympics?.medals || []);
+        case "worldcup":    return (sportsData.worldcup?.matches || []).slice(0, 12);
+        default:            return [];
+      }
+    }
+
+    function getTotalPages(slideIdx) {
+      const slide = SLIDES[slideIdx];
+      const items = getSlideItems(slide.id);
+      return Math.max(1, Math.ceil(items.length / slide.pageSize));
+    }
+
+    function applyActiveWeekFilter(jumpToActive = false) {
+      if (!sportsData) return;
+      const onlyActive = document.getElementById("onlyActiveWeekCheck").checked;
+      const activeSports = new Set();
+      const regularSports = new Set();
+      SLIDES.forEach(s => {
+        const active = isSportActiveThisWeek(s.sportKey);
+        if (!s.reserved) regularSports.add(s.sportKey);
+        if (active) activeSports.add(s.sportKey);
+        s.enabled = onlyActive ? active : !s.reserved || active;
+      });
+      document.getElementById("activeCountTag").textContent = `${activeSports.size}/${regularSports.size} 本周有赛`;
+
+      if (jumpToActive && onlyActive) {
+        const firstActiveIdx = SLIDES.findIndex(s => s.enabled);
+        if (firstActiveIdx >= 0 && !SLIDES[currentSlideIdx].enabled) {
+          transitionTo(firstActiveIdx, 0);
+          return;
+        }
+      }
+      renderSlideList();
+    }
+
+    function renderSlideList() {
+      const wrap = document.getElementById("slideList");
+      let dividerRendered = false;
+      wrap.innerHTML = SLIDES.map((s, idx) => {
+        let prefix = "";
+        if (s.reserved && !dividerRendered) {
+          dividerRendered = true;
+          prefix = `<div class="slide-divider">重大国际大赛专题（开赛自动启用）</div>`;
+        }
+        const active = sportsData ? isSportActiveThisWeek(s.sportKey) : !s.reserved;
+        let badgeHtml = `<span class="week-badge off">${esc(s.sport)}</span>`;
+        if (sportsData) {
+          if (active) badgeHtml = `<span class="week-badge live">本周</span>`;
+          else if (s.reserved) badgeHtml = `<span class="week-badge reserved">预留</span>`;
+          else badgeHtml = `<span class="week-badge off">休赛</span>`;
+        } else if (s.reserved) {
+          badgeHtml = `<span class="week-badge reserved">预留</span>`;
+        }
+        return `${prefix}
+          <div class="slide-item ${idx === currentSlideIdx ? "active" : ""} ${(sportsData ? !active : s.reserved) ? "off-season" : ""}"
+               onclick="transitionTo(${idx}, 0)">
+            <input type="checkbox" ${s.enabled ? "checked" : ""}
+              onclick="event.stopPropagation(); toggleSlideEnabled(${idx}, this.checked)" />
+            <span class="slide-dot" style="background:${s.color}"></span>
+            <span class="slide-name">${esc(s.name)}</span>
+            ${badgeHtml}
+          </div>
+        `;
+      }).join("");
+      document.getElementById("slidePosHint").textContent = `${currentSlideIdx + 1} / ${SLIDES.length}`;
+      document.getElementById("currentSlideLabel").textContent = SLIDES[currentSlideIdx].name;
+    }
+
+    function renderPagePills(totalPages) {
+      const wrap = document.getElementById("pagePills");
+      if (totalPages <= 1) {
+        wrap.style.display = "none";
+        return;
+      }
+      wrap.style.display = "inline-flex";
+      wrap.innerHTML = Array.from({ length: totalPages }, (_, i) => `
+        <button class="page-pill ${i === currentPage ? "active" : ""}" onclick="transitionTo(currentSlideIdx, ${i})">第 ${i + 1} 页</button>
+      `).join("");
+    }
+
+    function toggleSlideEnabled(idx, checked) {
+      SLIDES[idx].enabled = checked;
+    }
+
+    function syncProgramTag() {
+      document.getElementById("bcProgramTag").textContent =
+        document.getElementById("programTitleInput").value.trim() || "校园体育快讯";
+    }
+
+    function applyBgMode() {
+      const mode = document.getElementById("bgModeSelect").value;
+      const vp = document.getElementById("stageViewport");
+      vp.classList.remove("bg-green", "bg-blue");
+      if (mode === "green") vp.classList.add("bg-green");
+      if (mode === "blue") vp.classList.add("bg-blue");
+      saveSettingsSilent();
+    }
+
+    function onControlChange() {
+      if (autoPlayTimer) restartAutoPlayCycle();
+      saveSettingsSilent();
+    }
+
+    /* =====================================================================
+       3-TIER SMART TRANSITION ENGINE:
+       1. Same template pagination -> Header stays STILL, only body cross-slides!
+       2. Same sport different template -> Smooth title cross-fade + body slide!
+       3. Different sport -> Full-Canvas Broadcast SVG Logo Stinger Wipe!
+       ===================================================================== */
+    function transitionTo(targetSlideIdx, targetPage = 0, forceInstant = false) {
+      if (isTransitioning && !forceInstant) return;
+      const nextSlide = SLIDES[targetSlideIdx];
+      const sameSlide = renderedSlideId === nextSlide.id;
+      const sameSport = renderedSportKey === nextSlide.sportKey;
+
+      currentSlideIdx = targetSlideIdx;
+      currentPage = targetPage;
+      renderSlideList();
+
+      if (forceInstant || !renderedSportKey || !sportsData) {
+        paintStageContent();
+        if (autoPlayTimer) restartAutoPlayCycle();
+        return;
+      }
+
+      if (sameSlide) {
+        // Tier 1: Same template pagination -> Header NEVER moves! Only body transitions smoothly
+        isTransitioning = true;
+        const body = document.getElementById("bcBody");
+        body.classList.add("exiting");
+        setTimeout(() => {
+          paintStageContent(true);
+          requestAnimationFrame(() => body.classList.remove("exiting"));
+          isTransitioning = false;
+          if (autoPlayTimer) restartAutoPlayCycle();
+        }, 160);
+        return;
+      }
+
+      if (sameSport) {
+        // Tier 2: Same sport, different section (e.g. F1 Drivers -> F1 Constructors)
+        isTransitioning = true;
+        const headerLeft = document.getElementById("bcHeaderLeft");
+        const body = document.getElementById("bcBody");
+        headerLeft.classList.add("title-switching");
+        body.classList.add("exiting");
+        setTimeout(() => {
+          paintStageContent(false);
+          requestAnimationFrame(() => {
+            headerLeft.classList.remove("title-switching");
+            body.classList.remove("exiting");
+          });
+          isTransitioning = false;
+          if (autoPlayTimer) restartAutoPlayCycle();
+        }, 190);
+        return;
+      }
+
+      // Tier 3: Cross-Sport transition -> Cinematic 1.75s 3D Metallic Broadcast Stinger!
+      isTransitioning = true;
+      const canvasEl = document.getElementById("broadcastCanvas");
+      const stinger = document.getElementById("bcStinger");
+      const logoMeta = SPORT_LOGOS[nextSlide.sportKey] || SPORT_LOGOS.f1;
+      stinger.style.setProperty("--stinger-color", logoMeta.color);
+      stinger.style.setProperty("--stinger-glow", nextSlide.glow || "rgba(225, 6, 0, 0.28)");
+      document.getElementById("stingerEmblem").innerHTML = `<img src="${logoMeta.logo}" alt="${esc(logoMeta.title)}" />`;
+      document.getElementById("stingerTitle").textContent = logoMeta.title;
+      document.getElementById("stingerSub").textContent = logoMeta.sub;
+
+      stinger.classList.remove("playing");
+      canvasEl.classList.remove("stinger-active");
+      void stinger.offsetWidth;
+      canvasEl.classList.add("stinger-active");
+      stinger.classList.add("playing");
+
+      // Swap underlying content right before shutters part (~1620ms, still 100% locked until 1700ms)
+      // so the incoming rows/cards glide smoothly into place as the 3D doors open!
+      setTimeout(() => {
+        paintStageContent(false);
+      }, 1620);
+
+      setTimeout(() => {
+        stinger.classList.remove("playing");
+        canvasEl.classList.remove("stinger-active");
+        isTransitioning = false;
+        if (autoPlayTimer) restartAutoPlayCycle();
+      }, 2530);
+    }
+
+    function replayCurrent() {
+      if (!sportsData || isTransitioning) return;
+      renderedSlideId = null;
+      renderedSportKey = "__replay__";
+      transitionTo(currentSlideIdx, currentPage, false);
+    }
+
+    function stepPage(delta) {
+      if (isTransitioning) return;
+      const totalPages = getTotalPages(currentSlideIdx);
+      if (delta > 0 && currentPage + 1 < totalPages) {
+        transitionTo(currentSlideIdx, currentPage + 1);
+        return;
+      }
+      if (delta < 0 && currentPage > 0) {
+        transitionTo(currentSlideIdx, currentPage - 1);
+        return;
+      }
+      const enabledIndices = SLIDES.map((s, i) => s.enabled ? i : -1).filter(i => i >= 0);
+      const pool = enabledIndices.length ? enabledIndices : SLIDES.map((_, i) => i);
+      const curPos = pool.indexOf(currentSlideIdx);
+      const nextPos = curPos < 0 ? 0 : (curPos + delta + pool.length) % pool.length;
+      const nextSlideIdx = pool[nextPos];
+      const nextPage = delta < 0 ? Math.max(0, getTotalPages(nextSlideIdx) - 1) : 0;
+      transitionTo(nextSlideIdx, nextPage);
+    }
+
+    /* =====================================================================
+       PAINT PERSISTENT BROADCAST STAGE (STRICT COLUMN ALIGNMENT)
+       ===================================================================== */
+    function paintStageContent(keepHeaderStill = false) {
+      const canvas = document.getElementById("broadcastCanvas");
+      const slide = SLIDES[currentSlideIdx];
+      const logoMeta = SPORT_LOGOS[slide.sportKey] || SPORT_LOGOS.f1;
+      canvas.style.setProperty("--theme-accent", slide.color);
+      canvas.style.setProperty("--theme-accent-2", slide.accent2);
+      canvas.style.setProperty("--theme-glow", slide.glow);
+      document.getElementById("bcHeaderLogoImg").src = logoMeta.logo;
+      document.getElementById("bcBgWatermark").src = logoMeta.logo;
+
+      if (!sportsData) {
+        renderPagePills(1);
+        return;
+      }
+
+      const allItems = getSlideItems(slide.id);
+      const totalPages = Math.max(1, Math.ceil(allItems.length / slide.pageSize));
+      if (currentPage >= totalPages) currentPage = 0;
+      const startIdx = currentPage * slide.pageSize;
+      const pageItems = allItems.slice(startIdx, startIdx + slide.pageSize);
+      renderPagePills(totalPages);
+
+      let kicker = "";
+      let badge = slide.sport;
+      let mainTitle = slide.name;
+      let subMeta = `数据更新：${sportsData.generated_at || ""}`;
+      let bodyHtml = "";
+
+      if (slide.id === "f1_race") {
+        const race = sportsData.f1?.last_race || {};
+        const cols = "54px minmax(200px, 1.35fr) minmax(170px, 1.1fr) 150px 84px";
+        kicker = `FORMULA 1 · ${(race.race_en || "GRAND PRIX").toUpperCase()} ${race.season || ""}`;
+        badge = "RACE 正赛";
+        mainTitle = `${race.race_cn || "最近大奖赛"} · 前十完赛成绩`;
+        subMeta = `第 ${race.round || "-"} 站 · ${race.circuit || ""} · ${race.date || ""}`;
+        bodyHtml = pageItems.length ? `
+          <div class="f1-tv-board">
+            <div class="f1-tv-colhead" style="grid-template-columns:${cols};">
+              <span style="text-align:center;">POS</span>
+              <span>DRIVER · 车手</span>
+              <span>TEAM · 车队</span>
+              <span style="text-align:right;">TIME · 成绩</span>
+              <span style="text-align:right;">PTS</span>
+            </div>
+            <div class="f1-tv-rows" style="--rows:${pageItems.length};">
+              ${pageItems.map((r, i) => {
+                const surname = (r.driver_en || "").split(" ").slice(-1)[0] || r.code || "";
+                const ptsVal = Number(r.points || 0);
+                return `
+                  <div class="f1-tv-row ${r.position === 1 ? "is-leader" : ""}" style="--i:${i};grid-template-columns:${cols};">
+                    <div class="f1-tv-pos">${r.position}</div>
+                    <div class="f1-tv-driver-cell">
+                      <span class="f1-tv-driver-cn">${esc(r.driver_cn)}</span>
+                      <span class="f1-tv-driver-en">${esc(surname)}</span>
+                    </div>
+                    <div class="f1-tv-team-cell">
+                      <span class="f1-tv-team-bar" style="--team-color:${esc(r.team_color)}"></span>
+                      <span class="f1-tv-team-name">${esc(r.team_cn)}</span>
+                    </div>
+                    <div class="f1-tv-time">${esc(r.time || "-")}</div>
+                    <div class="f1-tv-pts">${ptsVal > 0 ? "+" + fmtPts(ptsVal) : "—"}</div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        ` : `<div class="stage-empty"><h2>暂无 F1 大奖赛数据</h2></div>`;
+      } else if (slide.id === "f1_drv") {
+        const maxPts = allItems.length ? Math.max(...allItems.map(x => Number(x.points || 0)), 1) : 1;
+        const cols = "54px minmax(190px, 1.25fr) 148px 1fr 84px 58px";
+        kicker = `FORMULA 1 · ${sportsData.f1?.season || ""} WORLD DRIVERS' CHAMPIONSHIP · 全员 ${allItems.length} 人`;
+        badge = "车手榜";
+        mainTitle = `F1 ${sportsData.f1?.season || ""}赛季 · 车手总积分榜`;
+        bodyHtml = pageItems.length ? `
+          <div class="f1-tv-board">
+            <div class="f1-tv-colhead" style="grid-template-columns:${cols};">
+              <span style="text-align:center;">POS</span>
+              <span>DRIVER · 车手</span>
+              <span>TEAM · 车队</span>
+              <span>PROGRESS · 积分进度</span>
+              <span style="text-align:right;">PTS</span>
+              <span style="text-align:right;">WINS</span>
+            </div>
+            <div class="f1-tv-rows" style="--rows:${pageItems.length};">
+              ${pageItems.map((d, i) => {
+                const surname = (d.driver_en || "").split(" ").slice(-1)[0] || d.code || "";
+                return `
+                  <div class="f1-tv-row ${d.position === 1 ? "is-leader" : ""}" style="--i:${i};grid-template-columns:${cols};">
+                    <div class="f1-tv-pos">${d.position}</div>
+                    <div class="f1-tv-driver-cell">
+                      <span class="f1-tv-driver-cn">${esc(d.driver_cn)}</span>
+                      <span class="f1-tv-driver-en">${esc(surname)}</span>
+                    </div>
+                    <div class="f1-tv-team-cell">
+                      <span class="f1-tv-team-bar" style="--team-color:${esc(d.team_color)}"></span>
+                      <span class="f1-tv-team-name">${esc(d.team_cn)}</span>
+                    </div>
+                    <div class="f1-tv-track">
+                      <div class="f1-tv-fill" style="--team-color:${esc(d.team_color)};--pct:${d.points > 0 ? Math.max(4, Math.round(d.points / maxPts * 100)) : 0}%"></div>
+                    </div>
+                    <div class="f1-tv-pts">${fmtPts(d.points)} 分</div>
+                    <div class="f1-tv-wins">${d.wins ? d.wins + "冠" : "—"}</div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        ` : `<div class="stage-empty"><h2>暂无车手积分榜数据</h2></div>`;
+      } else if (slide.id === "f1_con") {
+        const maxPts = allItems.length ? Math.max(...allItems.map(x => Number(x.points || 0)), 1) : 1;
+        const cols = "54px 168px 170px 1fr 90px 64px";
+        kicker = `FORMULA 1 · ${sportsData.f1?.season || ""} CONSTRUCTORS' CHAMPIONSHIP · 共 ${allItems.length} 支车队`;
+        badge = "车队榜";
+        mainTitle = `F1 ${sportsData.f1?.season || ""}赛季 · 车队总积分榜`;
+        bodyHtml = pageItems.length ? `
+          <div class="f1-tv-board">
+            <div class="f1-tv-colhead" style="grid-template-columns:${cols};">
+              <span style="text-align:center;">POS</span>
+              <span>CONSTRUCTOR · 车队</span>
+              <span>OFFICIAL NAME</span>
+              <span>PROGRESS · 积分进度</span>
+              <span style="text-align:right;">PTS</span>
+              <span style="text-align:right;">WINS</span>
+            </div>
+            <div class="f1-tv-rows" style="--rows:${pageItems.length};--row-max:64px;">
+              ${pageItems.map((c, i) => `
+                <div class="f1-tv-row ${c.position === 1 ? "is-leader" : ""}" style="--i:${i};grid-template-columns:${cols};">
+                  <div class="f1-tv-pos">${c.position}</div>
+                  <div class="f1-tv-team-cell">
+                    <span class="f1-tv-team-bar" style="--team-color:${esc(c.team_color)};height:22px;"></span>
+                    <span class="f1-tv-driver-cn">${esc(c.team_cn)}</span>
+                  </div>
+                  <div class="f1-tv-driver-en" style="font-size:12.5px;">${esc(c.team_en)}</div>
+                  <div class="f1-tv-track" style="height:10px;">
+                    <div class="f1-tv-fill" style="--team-color:${esc(c.team_color)};--pct:${c.points > 0 ? Math.max(4, Math.round(c.points / maxPts * 100)) : 0}%"></div>
+                  </div>
+                  <div class="f1-tv-pts">${fmtPts(c.points)} 分</div>
+                  <div class="f1-tv-wins">${c.wins ? c.wins + "冠" : "—"}</div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        ` : `<div class="stage-empty"><h2>暂无车队积分榜数据</h2></div>`;
+      } else if (slide.id === "nba_games") {
+        kicker = "NBA REGULAR SEASON · PAST 7 DAYS SCOREBOARD";
+        badge = "NBA 赛果";
+        mainTitle = "NBA 过去一周焦点比赛战报";
+        bodyHtml = pageItems.length ? `
+          <div class="cards-grid ${pageItems.length === 1 ? "single-item" : ""}">
+            ${pageItems.map((g, i) => {
+              const isFeat = startIdx + i === 0;
+              return `
+                <div class="tv-match-card ${isFeat ? "is-featured" : ""}" style="--i:${i}">
+                  <div class="tv-card-head">
+                    <span class="tv-card-head-tag">${isFeat ? `<span class="tv-featured-dot">焦点</span>` : ""}NBA 常规赛</span>
+                    <span>${esc(g.date)} · 终场</span>
+                  </div>
+                  <div class="tv-card-body">
+                    <div class="tv-card-side">
+                      <span class="tv-card-bar" style="--c:${esc(g.away_color)}"></span>
+                      <span class="tv-card-team ${g.winner === "away" ? "" : "dim"}">${esc(g.away_cn)}</span>
+                    </div>
+                    <div class="tv-card-score">${g.away_score} : ${g.home_score}</div>
+                    <div class="tv-card-side right">
+                      <span class="tv-card-team ${g.winner === "home" ? "" : "dim"}">${esc(g.home_cn)}</span>
+                      <span class="tv-card-bar" style="--c:${esc(g.home_color)}"></span>
+                    </div>
+                  </div>
+                  <div class="tv-card-foot">${g.mvp ? `本场最佳：<strong>${esc(g.mvp.player)}</strong>（${esc(g.mvp.team_cn)} · ${g.mvp.points}分${g.mvp.rebounds ? " " + g.mvp.rebounds + "板" : ""}${g.mvp.assists ? " " + g.mvp.assists + "助" : ""}）` : "常规赛终场"}</div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        ` : `<div class="stage-empty"><h2>近 7 天暂无 NBA 完赛数据</h2></div>`;
+      } else if (slide.id === "nba_stars") {
+        const maxPts = allItems.length ? Math.max(...allItems.map(x => Number(x.points || 0)), 1) : 1;
+        const cols = "54px minmax(195px, 1.3fr) 115px 1fr 82px 68px";
+        kicker = "NBA WEEKLY TOP PERFORMERS · SINGLE-GAME SCORING";
+        badge = "高光球星";
+        mainTitle = "NBA 本周单场高分球星榜";
+        bodyHtml = pageItems.length ? `
+          <div class="f1-tv-board">
+            <div class="f1-tv-colhead" style="grid-template-columns:${cols};">
+              <span style="text-align:center;">POS</span>
+              <span>PLAYER · 球星</span>
+              <span>TEAM · 球队</span>
+              <span>SCORING · 火力对比</span>
+              <span style="text-align:right;">PTS</span>
+              <span style="text-align:right;">DATE</span>
+            </div>
+            <div class="f1-tv-rows" style="--rows:${pageItems.length};--row-max:56px;">
+              ${pageItems.map((p, i) => {
+                const rank = startIdx + i + 1;
+                return `
+                  <div class="f1-tv-row ${rank === 1 ? "is-leader" : ""}" style="--i:${i};grid-template-columns:${cols};">
+                    <div class="f1-tv-pos">${rank}</div>
+                    <div class="f1-tv-driver-cell">
+                      <span class="f1-tv-driver-cn">${esc(p.player)}</span>
+                    </div>
+                    <div class="f1-tv-team-cell">
+                      <span class="f1-tv-team-bar" style="--team-color:${esc(p.team_color)}"></span>
+                      <span class="f1-tv-team-name">${esc(p.team_cn)}</span>
+                    </div>
+                    <div class="f1-tv-track">
+                      <div class="f1-tv-fill" style="--team-color:${esc(p.team_color)};--pct:${Math.max(15, Math.round(p.points / maxPts * 100))}%"></div>
+                    </div>
+                    <div class="f1-tv-pts">${p.points} 分</div>
+                    <div class="f1-tv-wins">${esc((p.date || "").slice(5))}</div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        ` : `<div class="stage-empty"><h2>暂无球星数据</h2></div>`;
+      } else if (slide.id === "ucl_games") {
+        kicker = "UEFA CHAMPIONS LEAGUE · LATEST MATCHDAY";
+        badge = "欧冠赛果";
+        mainTitle = "欧冠联赛 · 焦点比赛战报";
+        subMeta = `最近比赛日：${sportsData.ucl?.latest_matchday || "-"}`;
+        bodyHtml = pageItems.length ? `
+          <div class="cards-grid ${pageItems.length === 1 ? "single-item" : ""}">
+            ${pageItems.map((m, i) => {
+              const isFeat = startIdx + i === 0;
+              const hWin = m.home_score > m.away_score;
+              const aWin = m.away_score > m.home_score;
+              return `
+                <div class="tv-match-card ${isFeat ? "is-featured" : ""}" style="--i:${i}">
+                  <div class="tv-card-head">
+                    <span class="tv-card-head-tag">${isFeat ? `<span class="tv-featured-dot">焦点</span>` : ""}UEFA 欧冠</span>
+                    <span>${esc(m.date)} · 全场</span>
+                  </div>
+                  <div class="tv-card-body">
+                    <div class="tv-card-side">
+                      <span class="tv-card-bar" style="--c:${esc(m.home_color)}"></span>
+                      <span class="tv-card-team ${aWin ? "dim" : ""}">${esc(m.home_cn)}</span>
+                    </div>
+                    <div class="tv-card-score">${m.home_score} - ${m.away_score}</div>
+                    <div class="tv-card-side right">
+                      <span class="tv-card-team ${hWin ? "dim" : ""}">${esc(m.away_cn)}</span>
+                      <span class="tv-card-bar" style="--c:${esc(m.away_color)}"></span>
+                    </div>
+                  </div>
+                  <div class="tv-card-foot">${m.scorers && m.scorers.length ? `⚽ 进球：<strong>${esc(m.scorers.join(" · "))}</strong>` : "全场战罢"}</div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        ` : `<div class="stage-empty"><h2>欧冠本周休赛</h2></div>`;
+      } else if (slide.id === "epl_table") {
+        const maxPts = allItems.length ? Math.max(...allItems.map(x => Number(x.points || 0)), 1) : 1;
+        const cols = "54px 168px 132px 1fr 82px 72px";
+        kicker = `ENGLISH PREMIER LEAGUE · ${sportsData.epl?.season || ""} · 共 ${allItems.length} 队`;
+        badge = "英超积分榜";
+        mainTitle = "英超联赛 · 实时积分榜";
+        bodyHtml = pageItems.length ? `
+          <div class="f1-tv-board">
+            <div class="f1-tv-colhead" style="grid-template-columns:${cols};">
+              <span style="text-align:center;">POS</span>
+              <span>CLUB · 球队</span>
+              <span>RECORD · 战绩</span>
+              <span>PROGRESS · 积分进度</span>
+              <span style="text-align:right;">PTS</span>
+              <span style="text-align:right;">GD</span>
+            </div>
+            <div class="f1-tv-rows" style="--rows:${pageItems.length};--row-max:50px;">
+              ${pageItems.map((t, i) => `
+                <div class="f1-tv-row ${t.position === 1 ? "is-leader" : ""}" style="--i:${i};grid-template-columns:${cols};">
+                  <div class="f1-tv-pos">${t.position}</div>
+                  <div class="f1-tv-team-cell">
+                    <span class="f1-tv-team-bar" style="--team-color:${esc(t.team_color)}"></span>
+                    <span class="f1-tv-driver-cn">${esc(t.team_cn)}</span>
+                  </div>
+                  <div class="tv-date-tag">${esc(t.played)}赛 · ${esc(t.record)}</div>
+                  <div class="f1-tv-track">
+                    <div class="f1-tv-fill" style="--team-color:${esc(t.team_color)};--pct:${Math.max(10, Math.round(t.points / maxPts * 100))}%"></div>
+                  </div>
+                  <div class="f1-tv-pts">${t.points} 分</div>
+                  <div class="f1-tv-wins">净胜 ${esc(t.gd)}</div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        ` : `<div class="stage-empty"><h2>暂无英超积分榜数据</h2></div>`;
+      } else if (slide.id === "epl_games") {
+        kicker = "ENGLISH PREMIER LEAGUE · PAST 7 DAYS RESULTS";
+        badge = "英超赛果";
+        mainTitle = "英超联赛 · 本周焦点赛果";
+        bodyHtml = pageItems.length ? `
+          <div class="cards-grid ${pageItems.length === 1 ? "single-item" : ""}">
+            ${pageItems.map((m, i) => {
+              const isFeat = startIdx + i === 0;
+              const hWin = m.home_score > m.away_score;
+              const aWin = m.away_score > m.home_score;
+              return `
+                <div class="tv-match-card ${isFeat ? "is-featured" : ""}" style="--i:${i}">
+                  <div class="tv-card-head">
+                    <span class="tv-card-head-tag">${isFeat ? `<span class="tv-featured-dot">焦点</span>` : ""}英超联赛</span>
+                    <span>${esc(m.date)} · 全场</span>
+                  </div>
+                  <div class="tv-card-body">
+                    <div class="tv-card-side">
+                      <span class="tv-card-bar" style="--c:${esc(m.home_color)}"></span>
+                      <span class="tv-card-team ${aWin ? "dim" : ""}">${esc(m.home_cn)}</span>
+                    </div>
+                    <div class="tv-card-score">${m.home_score} - ${m.away_score}</div>
+                    <div class="tv-card-side right">
+                      <span class="tv-card-team ${hWin ? "dim" : ""}">${esc(m.away_cn)}</span>
+                      <span class="tv-card-bar" style="--c:${esc(m.away_color)}"></span>
+                    </div>
+                  </div>
+                  <div class="tv-card-foot">${m.scorers && m.scorers.length ? `⚽ 进球：<strong>${esc(m.scorers.join(" · "))}</strong>` : "全场战罢"}</div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        ` : `<div class="stage-empty"><h2>过去 7 天暂无英超完赛数据</h2></div>`;
+      } else if (slide.id === "lol_games") {
+        kicker = "LEAGUE OF LEGENDS ESPORTS · OFFICIAL MATCH RESULTS";
+        badge = "LOL 赛事";
+        mainTitle = "英雄联盟官方赛事 · 近期战果速览";
+        bodyHtml = pageItems.length ? `
+          <div class="cards-grid ${pageItems.length === 1 ? "single-item" : ""}">
+            ${pageItems.map((m, i) => {
+              const isFeat = startIdx + i === 0;
+              return `
+                <div class="tv-match-card ${isFeat ? "is-featured" : ""}" style="--i:${i}">
+                  <div class="tv-card-head">
+                    <span class="tv-card-head-tag">${isFeat ? `<span class="tv-featured-dot">焦点</span>` : ""}${esc(m.league)}</span>
+                    <span>${esc(m.date)} · 已完赛</span>
+                  </div>
+                  <div class="tv-card-body">
+                    <div class="tv-card-side">
+                      <span class="tv-card-bar" style="--c:${esc(m.team1_color)}"></span>
+                      <span class="tv-card-team ${m.winner === "team1" ? "" : "dim"}">${esc(m.team1_code)}</span>
+                    </div>
+                    <div class="tv-card-score">${m.team1_score} : ${m.team2_score}</div>
+                    <div class="tv-card-side right">
+                      <span class="tv-card-team ${m.winner === "team2" ? "" : "dim"}">${esc(m.team2_code)}</span>
+                      <span class="tv-card-bar" style="--c:${esc(m.team2_color)}"></span>
+                    </div>
+                  </div>
+                  <div class="tv-card-foot">对阵：<strong>${esc(m.team1_name)}</strong> vs <strong>${esc(m.team2_name)}</strong></div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        ` : `<div class="stage-empty"><h2>英雄联盟本周暂无官方正赛</h2></div>`;
+      } else if (slide.id === "lol_teams") {
+        const cols = "198px 66px repeat(5, minmax(84px, 1fr))";
+        kicker = "LPL & LCK PRO ROSTERS · ACTIVE STARTING LINEUPS";
+        badge = "战队阵容";
+        mainTitle = "英雄联盟 · LPL / LCK 顶级战队阵容";
+        bodyHtml = pageItems.length ? `
+          <div class="f1-tv-board">
+            <div class="f1-tv-colhead" style="grid-template-columns:${cols};">
+              <span>TEAM · 战队</span>
+              <span style="text-align:center;">赛区</span>
+              <span style="text-align:center;">TOP 上单</span>
+              <span style="text-align:center;">JUG 打野</span>
+              <span style="text-align:center;">MID 中单</span>
+              <span style="text-align:center;">BOT 下路</span>
+              <span style="text-align:center;">SUP 辅助</span>
+            </div>
+            <div class="f1-tv-rows" style="--rows:${pageItems.length};--row-max:64px;">
+              ${pageItems.map((t, i) => {
+                const isLead = startIdx + i === 0;
+                const lanes = ["上单", "打野", "中单", "下路", "辅助"];
+                const byRole = {};
+                (t.players || []).forEach(p => { if (!byRole[p.role_cn]) byRole[p.role_cn] = p.id; });
+                return `
+                  <div class="f1-tv-row ${isLead ? "is-leader" : ""}" style="--i:${i};grid-template-columns:${cols};">
+                    <div class="f1-tv-team-cell">
+                      <span class="f1-tv-team-bar" style="--team-color:${esc(t.color)};height:20px;"></span>
+                      <div class="f1-tv-driver-cell">
+                        <span class="f1-tv-driver-cn">${esc(t.code)}</span>
+                        <span class="f1-tv-driver-en">${esc(t.name)}</span>
+                      </div>
+                    </div>
+                    <div style="text-align:center;"><span class="tv-league-chip">${esc(t.league)}</span></div>
+                    ${lanes.map((ln, li) => `<div class="tv-lane-id">${esc(byRole[ln] || (t.players[li]?.id || "—"))}</div>`).join("")}
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        ` : `<div class="stage-empty"><h2>暂无战队选手阵容数据</h2></div>`;
+      } else if (slide.id === "val_rank") {
+        const maxR = allItems.length ? Math.max(...allItems.map(x => Number(x.rating || 0)), 1) : 1;
+        const cols = "54px 215px 96px 1fr 104px";
+        kicker = "VALORANT CHAMPIONS TOUR · CHINA POWER RANKINGS";
+        badge = "VCT CN";
+        mainTitle = "无畏契约 · CN 赛区战队实力榜";
+        bodyHtml = pageItems.length ? `
+          <div class="f1-tv-board">
+            <div class="f1-tv-colhead" style="grid-template-columns:${cols};">
+              <span style="text-align:center;">POS</span>
+              <span>TEAM · 战队</span>
+              <span>REGION</span>
+              <span>RATING · 实力指数</span>
+              <span style="text-align:right;">SCORE</span>
+            </div>
+            <div class="f1-tv-rows" style="--rows:${pageItems.length};--row-max:56px;">
+              ${pageItems.map((r, i) => `
+                <div class="f1-tv-row ${r.position === 1 ? "is-leader" : ""}" style="--i:${i};grid-template-columns:${cols};">
+                  <div class="f1-tv-pos">${r.position}</div>
+                  <div class="f1-tv-team-cell">
+                    <span class="f1-tv-team-bar" style="--team-color:${esc(r.team_color)}"></span>
+                    <span class="f1-tv-driver-cn">${esc(r.team_cn)}</span>
+                  </div>
+                  <div><span class="tv-league-chip">VCT CN</span></div>
+                  <div class="f1-tv-track">
+                    <div class="f1-tv-fill" style="--team-color:${esc(r.team_color)};--pct:${Math.max(18, Math.round(r.rating / maxR * 100))}%"></div>
+                  </div>
+                  <div class="f1-tv-pts">${r.rating} 分</div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        ` : `<div class="stage-empty"><h2>暂无无畏契约 CN 排名数据</h2></div>`;
+      } else if (slide.id === "val_games") {
+        kicker = "VALORANT ESPORTS · PAST 7 DAYS RESULTS";
+        badge = "VCT 赛果";
+        mainTitle = "无畏契约 · 本周大赛赛果";
+        bodyHtml = pageItems.length ? `
+          <div class="cards-grid ${pageItems.length === 1 ? "single-item" : ""}">
+            ${pageItems.map((m, i) => {
+              const isFeat = startIdx + i === 0;
+              return `
+                <div class="tv-match-card ${isFeat ? "is-featured" : ""}" style="--i:${i}">
+                  <div class="tv-card-head">
+                    <span class="tv-card-head-tag">${isFeat ? `<span class="tv-featured-dot">焦点</span>` : ""}VALORANT</span>
+                    <span>${esc(m.eta ? m.eta + "前" : "已完赛")}</span>
+                  </div>
+                  <div class="tv-card-body">
+                    <div class="tv-card-side">
+                      <span class="tv-card-bar" style="--c:${esc(m.team1_color)}"></span>
+                      <span class="tv-card-team ${m.winner === "team1" ? "" : "dim"}">${esc(m.team1_name)}</span>
+                    </div>
+                    <div class="tv-card-score">${m.team1_score} : ${m.team2_score}</div>
+                    <div class="tv-card-side right">
+                      <span class="tv-card-team ${m.winner === "team2" ? "" : "dim"}">${esc(m.team2_name)}</span>
+                      <span class="tv-card-bar" style="--c:${esc(m.team2_color)}"></span>
+                    </div>
+                  </div>
+                  <div class="tv-card-foot">赛事：<strong>${esc(m.event)}</strong></div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        ` : `<div class="stage-empty"><h2>过去一周暂无无畏契约赛果</h2></div>`;
+      } else if (slide.id === "olympics") {
+        const oly = sportsData.olympics || {};
+        const nxt = oly.next_event || { name: "2028 洛杉矶夏季奥运会", start_date: "2028-07-14", host: "美国·洛杉矶", kind: "夏奥会", days_until: 0 };
+        const cycles = (oly.upcoming_list || []).length ? oly.upcoming_list : [nxt];
+        const cols = "74px minmax(220px, 1.4fr) 170px 130px 145px";
+        kicker = "OLYMPIC GAMES & WINTER OLYMPICS · SPECIAL TOURNAMENT SLOT";
+        badge = "奥运专题";
+        mainTitle = "奥运会 / 冬奥会 · 赛事周期与专题预留";
+        subMeta = `下一届：${nxt.name}（${nxt.start_date}）`;
+        bodyHtml = `
+          <div class="f1-tv-board compact-board">
+            <div class="f1-tv-colhead" style="grid-template-columns:${cols};">
+              <span style="text-align:center;">TYPE</span>
+              <span>OLYMPIC GAMES · 届次名称</span>
+              <span>HOST · 举办地</span>
+              <span>OPENING · 开幕</span>
+              <span style="text-align:right;">STATUS · 状态</span>
+            </div>
+            <div class="f1-tv-rows" style="--rows:${cycles.length};">
+              ${cycles.map((ev, i) => {
+                const isNext = ev.name === nxt.name || i === 0;
+                return `
+                  <div class="f1-tv-row ${isNext ? "is-leader" : ""}" style="--i:${i};grid-template-columns:${cols};">
+                    <div style="text-align:center;"><span class="tv-league-chip">${esc(ev.kind)}</span></div>
+                    <div class="f1-tv-driver-cell">
+                      <span class="f1-tv-driver-cn" style="font-size:clamp(15px,1.5vw,20px);">${esc(ev.name)}</span>
+                    </div>
+                    <div class="f1-tv-team-name">${esc(ev.host)}</div>
+                    <div class="tv-date-tag">${esc(ev.start_date)}</div>
+                    <div class="tv-countdown-val">${isNext ? `倒计时 ${nxt.days_until} 天` : "周期预留"}</div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+            <div class="tv-standby-foot">
+              <span>当前处于非奥运周期，日常播报将自动跳过本专题</span>
+              <span>开赛后自动切换为「奖牌榜 & 中国军团焦点赛果」广播表</span>
+            </div>
+          </div>
+        `;
+      } else if (slide.id === "worldcup") {
+        const wc = sportsData.worldcup || {};
+        const nxt = wc.next_event || { name: "2030 国际足联世界杯", start_date: "2030-06-08", host: "西班牙 / 葡萄牙 / 摩洛哥（百年纪念赛）", days_until: 0 };
+        kicker = "FIFA WORLD CUP · SPECIAL TOURNAMENT SLOT";
+        badge = "世界杯";
+        mainTitle = pageItems.length ? "FIFA 世界杯 · 本周焦点赛果" : "FIFA 世界杯 · 赛事周期与专题预留";
+        subMeta = pageItems.length ? `近 7 天赛果 · ${pageItems.length} 场` : `下一届：${nxt.name}（${nxt.start_date}）`;
+        if (pageItems.length) {
+          bodyHtml = `
+            <div class="cards-grid ${pageItems.length === 1 ? "single-item" : ""}">
+              ${pageItems.map((m, i) => {
+                const isFeat = startIdx + i === 0;
+                const hWin = m.home_score > m.away_score;
+                const aWin = m.away_score > m.home_score;
+                return `
+                  <div class="tv-match-card ${isFeat ? "is-featured" : ""}" style="--i:${i}">
+                    <div class="tv-card-head">
+                      <span class="tv-card-head-tag">${isFeat ? `<span class="tv-featured-dot">焦点</span>` : ""}FIFA 世界杯</span>
+                      <span>${esc(m.date)} · 全场</span>
+                    </div>
+                    <div class="tv-card-body">
+                      <div class="tv-card-side">
+                        <span class="tv-card-bar" style="--c:${esc(m.home_color)}"></span>
+                        <span class="tv-card-team ${aWin ? "dim" : ""}">${esc(m.home_cn)}</span>
+                      </div>
+                      <div class="tv-card-score">${m.home_score} - ${m.away_score}</div>
+                      <div class="tv-card-side right">
+                        <span class="tv-card-team ${hWin ? "dim" : ""}">${esc(m.away_cn)}</span>
+                        <span class="tv-card-bar" style="--c:${esc(m.away_color)}"></span>
+                      </div>
+                    </div>
+                    <div class="tv-card-foot">${m.scorers && m.scorers.length ? `⚽ 进球：<strong>${esc(m.scorers.join(" · "))}</strong>` : "全场战罢"}</div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          `;
+        } else {
+          const cols = "86px minmax(200px, 1.2fr) minmax(200px, 1.25fr) 120px 150px";
+          bodyHtml = `
+            <div class="f1-tv-board compact-board">
+              <div class="f1-tv-colhead" style="grid-template-columns:${cols};">
+                <span style="text-align:center;">CYCLE</span>
+                <span>TOURNAMENT · 赛事名称</span>
+                <span>HOST · 主办国</span>
+                <span>OPENING</span>
+                <span style="text-align:right;">COUNTDOWN</span>
+              </div>
+              <div class="f1-tv-rows" style="--rows:2;">
+                <div class="f1-tv-row is-leader" style="--i:0;grid-template-columns:${cols};">
+                  <div style="text-align:center;"><span class="tv-league-chip">正赛预留</span></div>
+                  <div class="f1-tv-driver-cell">
+                    <span class="f1-tv-driver-cn" style="font-size:clamp(15px,1.55vw,21px);">${esc(nxt.name)}</span>
+                  </div>
+                  <div class="f1-tv-team-name">${esc(nxt.host)}</div>
+                  <div class="tv-date-tag">${esc(nxt.start_date)}</div>
+                  <div class="tv-countdown-val">倒计时 ${nxt.days_until} 天</div>
+                </div>
+                <div class="f1-tv-row" style="--i:1;grid-template-columns:${cols};">
+                  <div style="text-align:center;"><span class="tv-league-chip">接口就绪</span></div>
+                  <div class="f1-tv-driver-cell">
+                    <span class="f1-tv-driver-cn">ESPN 官方世界杯赛果接口</span>
+                  </div>
+                  <div class="tv-meta-note">fifa.world · 20支主流国家队中文翻译与配色已内置</div>
+                  <div class="tv-date-tag">自动检测</div>
+                  <div class="f1-tv-wins" style="font-size:13px;">开赛自动激活</div>
+                </div>
+              </div>
+              <div class="tv-standby-foot">
+                <span>当前处于非世界杯周期，日常播报将自动跳过本专题</span>
+                <span>正赛开打期间自动拉取过去 7 天比分与进球球员</span>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      // Update header (only updates title text when slide changed; stays completely still on same-slide page flip!)
+      if (!keepHeaderStill) {
+        document.getElementById("bcPillBadge").textContent = badge;
+        document.getElementById("bcKicker").textContent = kicker;
+        document.getElementById("bcMainTitle").textContent = mainTitle;
+        document.getElementById("bcSubMeta").textContent = subMeta;
+      }
+      const pageBadge = document.getElementById("bcPageBadge");
+      if (totalPages > 1) {
+        pageBadge.style.display = "inline-block";
+        pageBadge.textContent = `第 ${currentPage + 1} / ${totalPages} 页`;
+      } else {
+        pageBadge.style.display = "none";
+      }
+
+      syncProgramTag();
+      document.getElementById("bcBody").innerHTML = bodyHtml;
+      document.getElementById("bcFooterLeft").textContent =
+        `${slide.name}${totalPages > 1 ? ` · 第 ${currentPage + 1}/${totalPages} 页` : ""}`;
+      document.getElementById("bcFooterRight").textContent = `模板 ${currentSlideIdx + 1} / ${SLIDES.length}`;
+
+      renderedSlideId = slide.id;
+      renderedSportKey = slide.sportKey;
+    }
+
+    /* Auto-Play Carousel */
+    function toggleAutoPlay() {
+      if (autoPlayTimer) stopAutoPlay();
+      else startAutoPlay();
+    }
+
+    function startAutoPlay() {
+      const btn = document.getElementById("autoPlayBtn");
+      btn.classList.add("btn-playing");
+      btn.textContent = "⏸ 暂停轮播";
+      restartAutoPlayCycle();
+    }
+
+    function stopAutoPlay() {
+      clearTimeout(autoPlayTimer);
+      autoPlayTimer = null;
+      cancelAnimationFrame(progressRaf);
+      const fill = document.getElementById("bcProgressFill");
+      if (fill) fill.style.width = "0%";
+      const btn = document.getElementById("autoPlayBtn");
+      btn.classList.remove("btn-playing");
+      btn.textContent = "▶ 自动轮播";
+    }
+
+    function syncDurationFrom(source) {
+      const prevEl = document.getElementById("intervalSelect");
+      const expEl = document.getElementById("exportHoldSelect");
+      const raw = Number(source === "export" ? expEl.value : prevEl.value);
+      const val = [5, 8, 10].includes(raw) ? String(raw) : "8";
+      prevEl.value = val;
+      expEl.value = val;
+      updateExportEstimate();
+      onControlChange();
+    }
+
+    function restartAutoPlayCycle() {
+      clearTimeout(autoPlayTimer);
+      cancelAnimationFrame(progressRaf);
+      const sec = Number(document.getElementById("intervalSelect").value) || 8;
+      const start = performance.now();
+      const durationMs = sec * 1000;
+
+      const tick = (now) => {
+        if (!autoPlayTimer) return;
+        const pct = Math.min(100, ((now - start) / durationMs) * 100);
+        const fill = document.getElementById("bcProgressFill");
+        if (fill) fill.style.width = `${pct}%`;
+        if (pct < 100) progressRaf = requestAnimationFrame(tick);
+      };
+
+      autoPlayTimer = setTimeout(() => {
+        stepPage(1);
+      }, durationMs);
+      progressRaf = requestAnimationFrame(tick);
+    }
+
+    /* Fetch & Init */
+    async function loadInitialData() {
+      const reqSlide = urlParams.get("slide");
+      const reqPage = Number(urlParams.get("page") || "0");
+      if (reqSlide) {
+        const idx = SLIDES.findIndex(s => s.id === reqSlide);
+        if (idx >= 0) currentSlideIdx = idx;
+      }
+      if (!Number.isNaN(reqPage) && reqPage >= 0) currentPage = reqPage;
+
+      renderSlideList();
+      if (isStageOnly) {
+        document.body.classList.add("stage-only");
+        if (isExportMode) {
+          document.body.classList.add("export-mode");
+          const reqBg = urlParams.get("bg");
+          if (reqBg) document.getElementById("bgModeSelect").value = reqBg;
+        } else {
+          let hudTimer;
+          document.addEventListener("mousemove", () => {
+            document.body.classList.add("hud-visible");
+            clearTimeout(hudTimer);
+            hudTimer = setTimeout(() => document.body.classList.remove("hud-visible"), 2200);
+          });
+        }
+      }
+      try {
+        const res = await fetch("/api/data");
+        const json = await res.json();
+        if (json.settings) {
+          document.getElementById("proxyInput").value = json.settings.proxy_url || "";
+          document.getElementById("programTitleInput").value = json.settings.program_title || "校园体育快讯 · SPORTS CENTER";
+          const savedDur = [5, 8, 10].includes(Number(json.settings.auto_interval)) ? String(json.settings.auto_interval) : "8";
+          document.getElementById("intervalSelect").value = savedDur;
+          document.getElementById("exportHoldSelect").value = savedDur;
+          if (!isExportMode || !urlParams.get("bg")) {
+            document.getElementById("bgModeSelect").value = json.settings.bg_mode || "broadcast";
+          }
+          applyBgMode();
+        }
+        if (json.has_data && json.data) {
+          sportsData = json.data;
+          updateStatusUI();
+          applyActiveWeekFilter(!reqSlide && !isExportMode);
+          transitionTo(currentSlideIdx, currentPage, true);
+          if (isStageOnly && !reqSlide && !isExportMode) startAutoPlay();
+        } else if (isStageOnly && !isExportMode) {
+          await fetchAllSports();
+          if (!reqSlide) startAutoPlay();
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function fetchAllSports() {
+      const btn = document.getElementById("fetchBtn");
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner"></span> 正在并发抓取过去一周赛事…`;
+      try {
+        const res = await fetch("/api/fetch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            days: 7,
+            proxy_url: document.getElementById("proxyInput").value.trim(),
+          }),
+        });
+        const json = await res.json();
+        if (!json.ok) {
+          showToast("抓取失败：" + (json.message || "未知错误"));
+          return;
+        }
+        sportsData = json.data;
+        updateStatusUI();
+        applyActiveWeekFilter(true);
+        transitionTo(currentSlideIdx, 0, true);
+        const activeCnt = (sportsData.statuses || []).filter(s => s.active_this_week).length;
+        showToast(`抓取完成！过去 7 天有比赛的项目：${activeCnt} 个（已自动跳过休赛项）`);
+      } catch (e) {
+        showToast("请求失败，请检查本地服务与网络");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "⚡ 获取过去一周赛事数据";
+      }
+    }
+
+    function updateStatusUI() {
+      if (!sportsData) return;
+      const sts = sportsData.statuses || [];
+      const regularSts = sts.filter(s => !s.reserved);
+      const reservedCnt = sts.filter(s => s.reserved).length;
+      const activeCnt = sts.filter(s => s.active_this_week).length;
+      document.getElementById("statusLine").textContent =
+        `已更新 ${sportsData.generated_at || ""} · 本周活跃 ${activeCnt}/${regularSts.length}${reservedCnt ? `（+${reservedCnt} 预留）` : ""}`;
+
+      document.getElementById("statusTableWrap").innerHTML = `
+        <table class="status-table">
+          <thead><tr><th>项目</th><th>状态</th><th>详情</th><th>耗时</th></tr></thead>
+          <tbody>
+            ${sts.map(s => {
+              const stateText = s.active_this_week ? "本周有赛" : (s.reserved ? "大赛预留" : "本周休赛");
+              const stateColor = s.active_this_week ? "#15803d" : (s.reserved ? "#b45309" : "#64748b");
+              return `
+              <tr>
+                <td><strong>${esc(s.sport)}</strong></td>
+                <td style="color:${stateColor};font-weight:700;">${stateText}</td>
+                <td>${esc(s.ok ? s.detail : s.error)}</td>
+                <td>${s.elapsed_ms} ms</td>
+              </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    async function copyBroadcastText() {
+      if (!sportsData || !(sportsData.broadcast_lines || []).length) {
+        showToast("过去一周暂无可复制的活跃赛果文案");
+        return;
+      }
+      const text = sportsData.broadcast_lines.join("\n");
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (e) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+      }
+      showToast(`已复制 ${sportsData.broadcast_lines.length} 条本周中文播报文案`);
+    }
+
+    function exportJson() {
+      if (!sportsData) {
+        showToast("请先获取赛事数据");
+        return;
+      }
+      const blob = new Blob([JSON.stringify(sportsData, null, 2)], { type: "application/json;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `sports_weekly_data_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast("已导出结构化 JSON 数据");
+    }
+
+    function enterFullscreen() {
+      const target = document.getElementById("stageViewport");
+      if (!document.fullscreenElement) {
+        target.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.();
+      }
+    }
+
+    /* =====================================================================
+       1080p MP4 EXPORT MODAL & POLLING
+       ===================================================================== */
+    let selectedExportFps = 50;
+    let renderPollTimer = null;
+    let lastExportedFilename = "";
+
+    function selectExportFps(fps) {
+      selectedExportFps = [25, 30, 50, 60].includes(Number(fps)) ? Number(fps) : 50;
+      for (const v of [25, 30, 50, 60]) {
+        const el = document.getElementById("fpsBtn" + v);
+        if (el) el.classList.toggle("active", selectedExportFps === v);
+      }
+      updateExportEstimate();
+    }
+
+    function getSelectedExportSlideIds() {
+      const scope = document.getElementById("exportScopeSelect").value;
+      if (scope === "current") return [SLIDES[currentSlideIdx].id];
+      const enabled = SLIDES.filter(s => s.enabled).map(s => s.id);
+      return enabled.length ? enabled : [SLIDES[currentSlideIdx].id];
+    }
+
+    function updateExportEstimate() {
+      const ids = getSelectedExportSlideIds();
+      const holdSec = Number(document.getElementById("exportHoldSelect").value) || 8;
+      const opening = document.getElementById("exportOpeningCheck").checked;
+      let totalSec = 0;
+      let pageCount = 0;
+      let prevSport = null;
+      let prevSlideId = null;
+
+      ids.forEach(id => {
+        const sIdx = SLIDES.findIndex(s => s.id === id);
+        if (sIdx < 0) return;
+        const slide = SLIDES[sIdx];
+        const pages = getTotalPages(sIdx);
+        for (let p = 0; p < pages; p++) {
+          pageCount++;
+          if (prevSport === null) {
+            if (opening) totalSec += 2.5;
+            else totalSec += 0.76;
+          } else if (prevSport !== slide.sportKey) {
+            totalSec += 2.5;
+          } else if (prevSlideId !== slide.id) {
+            totalSec += 0.92;
+          } else {
+            totalSec += 0.86;
+          }
+          totalSec += holdSec;
+          prevSport = slide.sportKey;
+          prevSlideId = slide.id;
+        }
+      });
+      document.getElementById("exportEstBadge").textContent =
+        `共 ${pageCount} 页 · 约 ${Math.round(totalSec)} 秒 (${selectedExportFps}fps)`;
+    }
+
+    async function openExportModal() {
+      if (!sportsData) {
+        showToast("请先点击「获取过去一周赛事数据」");
+        return;
+      }
+      const bd = document.getElementById("exportBackdrop");
+      bd.inert = false;
+      bd.classList.add("open");
+      updateExportEstimate();
+      await refreshRenderStatus();
+    }
+
+    function closeExportModal() {
+      const bd = document.getElementById("exportBackdrop");
+      bd.classList.remove("open");
+      bd.inert = true;
+    }
+
+    async function startVideoExport() {
+      const slideIds = getSelectedExportSlideIds();
+      const holdSec = Number(document.getElementById("exportHoldSelect").value) || 8;
+      const bgMode = document.getElementById("bgModeSelect").value || "broadcast";
+      const includeOpening = document.getElementById("exportOpeningCheck").checked;
+      const exportDir = (document.getElementById("exportDirInput").value || "").trim();
+      document.getElementById("startExportBtn").disabled = true;
+      document.getElementById("exportLocateBtn").style.display = "none";
+      document.getElementById("renderProgressBox").classList.add("visible");
+      document.getElementById("renderCancelBtn").style.display = "inline-flex";
+
+      try {
+        const res = await fetch("/api/render/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            slide_ids: slideIds,
+            fps: selectedExportFps,
+            hold_sec: holdSec,
+            bg_mode: bgMode,
+            include_opening_stinger: includeOpening,
+            export_dir: exportDir,
+          }),
+        });
+        const rawText = await res.text();
+        let json = null;
+        try { json = JSON.parse(rawText); } catch (_) {}
+        if (!res.ok || !json || !json.ok) {
+          const errMsg = (json && json.message)
+            ? json.message
+            : (res.status === 404 ? "后台服务为旧版本，请关闭后重新双击启动脚本" : `服务异常 (HTTP ${res.status})`);
+          showToast(errMsg);
+          document.getElementById("startExportBtn").disabled = false;
+          document.getElementById("renderStatusLabel").textContent = "❌ " + errMsg;
+          document.getElementById("renderCancelBtn").style.display = "none";
+          return;
+        }
+        startRenderPolling();
+      } catch (e) {
+        const msg = "连接本地渲染服务失败：" + (e && e.message ? e.message : "请确认工作台服务正在运行");
+        showToast(msg);
+        document.getElementById("renderStatusLabel").textContent = "❌ " + msg;
+        document.getElementById("renderCancelBtn").style.display = "none";
+        document.getElementById("startExportBtn").disabled = false;
+      }
+    }
+
+    async function cancelVideoExport() {
+      await fetch("/api/render/cancel", { method: "POST" }).catch(() => {});
+      showToast("正在取消渲染任务…");
+    }
+
+    function startRenderPolling() {
+      clearInterval(renderPollTimer);
+      refreshRenderStatus();
+      renderPollTimer = setInterval(refreshRenderStatus, 500);
+    }
+
+    async function refreshRenderStatus() {
+      try {
+        const res = await fetch("/api/render/status");
+        const st = await res.json();
+        if (st.exports_dir) {
+          const inp = document.getElementById("exportDirInput");
+          if (inp && document.activeElement !== inp) inp.value = st.exports_dir;
+        }
+        if (st.encoder_engine) {
+          document.getElementById("exportEngineBadge").textContent = st.encoder_engine;
+        }
+
+        const box = document.getElementById("renderProgressBox");
+        const btn = document.getElementById("startExportBtn");
+        const cancelBtn = document.getElementById("renderCancelBtn");
+        const locateBtn = document.getElementById("exportLocateBtn");
+
+        if (st.status === "running" || st.status === "muxing") {
+          box.classList.add("visible");
+          btn.disabled = true;
+          cancelBtn.style.display = "inline-flex";
+          document.getElementById("renderStatusLabel").textContent = st.label || "渲染中…";
+          document.getElementById("renderPercentLabel").textContent = `${st.percent || 0}%`;
+          document.getElementById("renderProgressBar").style.width = `${st.percent || 0}%`;
+          document.getElementById("renderDetailLabel").textContent =
+            `1920×1080 · ${st.fps}fps · 帧 ${st.rendered_frames || 0}/${st.total_frames || "?"} · 已用 ${st.elapsed_sec || 0}s`;
+          if (!renderPollTimer) startRenderPolling();
+        } else {
+          clearInterval(renderPollTimer);
+          renderPollTimer = null;
+          btn.disabled = false;
+          cancelBtn.style.display = "none";
+          if (st.status === "done" && st.result) {
+            box.classList.add("visible");
+            lastExportedFilename = st.result.filename;
+            locateBtn.style.display = "inline-flex";
+            document.getElementById("renderStatusLabel").textContent = "✅ 导出完成：" + st.result.filename;
+            document.getElementById("renderPercentLabel").textContent = "100%";
+            document.getElementById("renderProgressBar").style.width = "100%";
+            document.getElementById("renderDetailLabel").textContent =
+              `${st.result.width}×${st.result.height} · ${st.result.fps}fps · ${st.result.duration_sec}秒 · ${st.result.size_mb} MB · 耗时 ${st.result.render_sec}s`;
+          } else if (st.status === "error" || st.status === "cancelled") {
+            box.classList.add("visible");
+            document.getElementById("renderStatusLabel").textContent = st.label || "渲染已停止";
+            document.getElementById("renderPercentLabel").textContent = `${st.percent || 0}%`;
+            document.getElementById("renderDetailLabel").textContent = st.error || "任务已取消";
+          }
+        }
+      } catch (e) {}
+    }
+
+    async function pickExportDir() {
+      const btn = document.getElementById("pickDirBtn");
+      btn.disabled = true;
+      btn.textContent = "等待选择…";
+      try {
+        const res = await fetch("/api/render/pick_folder", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        });
+        const json = await res.json();
+        if (!res.ok || !json.ok) {
+          showToast(json.message || "无法打开目录选择框");
+          return;
+        }
+        if (!json.cancelled && json.exports_dir) {
+          document.getElementById("exportDirInput").value = json.exports_dir;
+          showToast("已更改导出目录：" + json.exports_dir);
+        }
+      } catch (e) {
+        showToast("打开目录选择框失败，请检查后台服务是否为最新版本");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "📁 选择目录";
+      }
+    }
+
+    async function applyCustomExportDir() {
+      const inp = document.getElementById("exportDirInput");
+      const val = inp.value.trim();
+      try {
+        const res = await fetch("/api/render/set_dir", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ export_dir: val }),
+        });
+        const json = await res.json();
+        if (!res.ok || !json.ok) {
+          showToast(json.message || "目录设置失败");
+          await refreshRenderStatus();
+          return;
+        }
+        inp.value = json.exports_dir || "";
+        showToast("导出目录已保存");
+      } catch (e) {
+        showToast("保存目录失败");
+      }
+    }
+
+    async function resetExportDir() {
+      document.getElementById("exportDirInput").value = "";
+      await applyCustomExportDir();
+    }
+
+    async function openExportsFolder(filename) {
+      await fetch("/api/render/open_folder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ filename: filename || "" }),
+      }).catch(() => {});
+    }
+
+    /* =====================================================================
+       DETERMINISTIC 1920x1080 HEADLESS EXPORT ENGINE (window.__exportApi)
+       Controlled by renderer.py over Chrome DevTools Protocol + WebCodecs
+       ===================================================================== */
+    window.__exportApi = (() => {
+      let encoder = null;
+      let avccBytes = null;
+      let encodedChunks = [];
+      let totalEncodedFrames = 0;
+      let targetFps = 30;
+      let segments = [];
+      let activeSegIdx = -1;
+      let stingerSwapped = false;
+
+      function waitPaint() {
+        return new Promise(r => requestAnimationFrame(r));
+      }
+
+      function pauseAndSeekSubtree(root, tMs) {
+        if (!root || !root.getAnimations) return;
+        const anims = root.getAnimations({ subtree: true });
+        for (const a of anims) {
+          a.pause();
+          a.currentTime = Math.max(0, tMs);
+        }
+      }
+
+      return {
+        isReady() {
+          return Boolean(sportsData);
+        },
+
+        async prepare(opts) {
+          const reqFps = Number(opts.fps || 50);
+          targetFps = [25, 30, 50, 60].includes(reqFps) ? reqFps : 50;
+          const holdSec = Math.max(2, Math.min(20, Number(opts.holdSec || 8)));
+          const opening = opts.includeOpeningStinger !== false;
+          const useBrowserEncoder = opts.useBrowserEncoder !== false;
+          const reqIds = (opts.slideIds && opts.slideIds.length)
+            ? opts.slideIds
+            : SLIDES.filter(s => s.enabled).map(s => s.id);
+
+          // 1. Configure WebCodecs H.264 encoder only when falling back without FFmpeg
+          avccBytes = null;
+          encodedChunks = [];
+          totalEncodedFrames = 0;
+          let chosenCodec = "ffmpeg-libx264";
+          if (useBrowserEncoder) {
+            const candidates = ["avc1.640028", "avc1.4d0028", "avc1.420028", "avc1.42E028"];
+            chosenCodec = null;
+            for (const c of candidates) {
+              const chk = await VideoEncoder.isConfigSupported({
+                codec: c,
+                width: 1920,
+                height: 1080,
+                bitrate: 12_000_000,
+                framerate: targetFps,
+                latencyMode: "realtime",
+                avc: { format: "avc" },
+              });
+              if (chk.supported) { chosenCodec = c; break; }
+            }
+            if (!chosenCodec) throw new Error("浏览器不支持 H.264 1080p 硬件/软件编码");
+
+            encoder = new VideoEncoder({
+              output: (chunk, meta) => {
+                if (!avccBytes && meta && meta.decoderConfig && meta.decoderConfig.description) {
+                  const desc = meta.decoderConfig.description;
+                  avccBytes = new Uint8Array(desc instanceof ArrayBuffer ? desc : desc.buffer.slice(desc.byteOffset, desc.byteOffset + desc.byteLength));
+                }
+                const buf = new Uint8Array(chunk.byteLength);
+                chunk.copyTo(buf);
+                encodedChunks.push({ isKey: chunk.type === "key", data: buf });
+              },
+              error: err => { throw err; },
+            });
+            encoder.configure({
+              codec: chosenCodec,
+              width: 1920,
+              height: 1080,
+              bitrate: 12_000_000,
+              framerate: targetFps,
+              latencyMode: "realtime",
+              avc: { format: "avc" },
+            });
+          }
+
+          // 2. Build deterministic broadcast timeline
+          segments = [];
+          activeSegIdx = -1;
+          stingerSwapped = false;
+          let prevSport = null;
+          let prevSlideIdx = -1;
+          let prevPage = 0;
+
+          const msToFrames = ms => Math.max(1, Math.round((ms / 1000) * targetFps));
+
+          for (const id of reqIds) {
+            const sIdx = SLIDES.findIndex(s => s.id === id);
+            if (sIdx < 0) continue;
+            const slide = SLIDES[sIdx];
+            const totalPages = getTotalPages(sIdx);
+            for (let p = 0; p < totalPages; p++) {
+              const pageTag = totalPages > 1 ? `（第 ${p + 1}/${totalPages} 页）` : "";
+              if (prevSport === null) {
+                if (opening) {
+                  segments.push({
+                    type: "stinger",
+                    durationMs: 2500,
+                    swapAtMs: 1620,
+                    frames: msToFrames(2500),
+                    fromSlide: -1,
+                    fromPage: 0,
+                    toSlide: sIdx,
+                    toPage: p,
+                    label: `${slide.sport} · 3D 片头转场`,
+                  });
+                } else {
+                  segments.push({
+                    type: "entrance",
+                    durationMs: 760,
+                    frames: msToFrames(760),
+                    toSlide: sIdx,
+                    toPage: p,
+                    label: `${slide.name}${pageTag} · 入场`,
+                  });
+                }
+              } else if (prevSport !== slide.sportKey) {
+                segments.push({
+                  type: "stinger",
+                  durationMs: 2500,
+                  swapAtMs: 1620,
+                  frames: msToFrames(2500),
+                  fromSlide: prevSlideIdx,
+                  fromPage: prevPage,
+                  toSlide: sIdx,
+                  toPage: p,
+                  label: `${slide.sport} · 3D 跨赛事转场`,
+                });
+              } else if (prevSlideIdx !== sIdx) {
+                segments.push({
+                  type: "same_sport",
+                  durationMs: 920,
+                  swapAtMs: 220,
+                  frames: msToFrames(920),
+                  fromSlide: prevSlideIdx,
+                  fromPage: prevPage,
+                  toSlide: sIdx,
+                  toPage: p,
+                  label: `${slide.name}${pageTag} · 切换入场`,
+                });
+              } else {
+                segments.push({
+                  type: "same_slide",
+                  durationMs: 860,
+                  swapAtMs: 200,
+                  frames: msToFrames(860),
+                  fromSlide: prevSlideIdx,
+                  fromPage: prevPage,
+                  toSlide: sIdx,
+                  toPage: p,
+                  label: `${slide.name}${pageTag} · 翻页入场`,
+                });
+              }
+
+              segments.push({
+                type: "hold",
+                durationMs: Math.round(holdSec * 1000),
+                frames: Math.round(holdSec * targetFps),
+                toSlide: sIdx,
+                toPage: p,
+                label: `${slide.name}${pageTag}`,
+              });
+
+              prevSport = slide.sportKey;
+              prevSlideIdx = sIdx;
+              prevPage = p;
+            }
+          }
+
+          const totalFrames = segments.reduce((acc, s) => acc + s.frames, 0);
+          return { codec: chosenCodec, totalFrames, segments };
+        },
+
+        async seekSegment(segIdx, tMs) {
+          const seg = segments[segIdx];
+          const canvasEl = document.getElementById("broadcastCanvas");
+          const stinger = document.getElementById("bcStinger");
+          const headerLeft = document.getElementById("bcHeaderLeft");
+          const body = document.getElementById("bcBody");
+          const isNewSeg = activeSegIdx !== segIdx;
+
+          if (seg.type === "stinger") {
+            const nextSlide = SLIDES[seg.toSlide];
+            const logoMeta = SPORT_LOGOS[nextSlide.sportKey] || SPORT_LOGOS.f1;
+            if (isNewSeg) {
+              activeSegIdx = segIdx;
+              stingerSwapped = false;
+              headerLeft.style.opacity = "";
+              headerLeft.style.transform = "";
+              body.style.opacity = "";
+              body.style.transform = "";
+              if (tMs >= seg.swapAtMs) {
+                // Parallel worker starting directly in the post-swap half of the stinger!
+                stingerSwapped = true;
+                document.getElementById("bcHeader").style.opacity = "";
+                body.style.opacity = "";
+                currentSlideIdx = seg.toSlide;
+                currentPage = seg.toPage;
+                paintStageContent(false);
+              } else if (seg.fromSlide >= 0) {
+                document.getElementById("bcHeader").style.opacity = "";
+                currentSlideIdx = seg.fromSlide;
+                currentPage = seg.fromPage;
+                paintStageContent(false);
+                pauseAndSeekSubtree(body, 5000);
+              } else {
+                // Clean dark studio canvas before opening 3D stinger
+                currentSlideIdx = seg.toSlide;
+                currentPage = seg.toPage;
+                paintStageContent(false);
+                document.getElementById("bcHeader").style.opacity = "0";
+                body.style.opacity = "0";
+              }
+              stinger.style.setProperty("--stinger-color", logoMeta.color);
+              stinger.style.setProperty("--stinger-glow", nextSlide.glow || "rgba(225, 6, 0, 0.28)");
+              document.getElementById("stingerEmblem").innerHTML = `<img src="${logoMeta.logo}" alt="" />`;
+              document.getElementById("stingerTitle").textContent = logoMeta.title;
+              document.getElementById("stingerSub").textContent = logoMeta.sub;
+              stinger.classList.remove("playing");
+              canvasEl.classList.remove("stinger-active");
+              void stinger.offsetWidth;
+              canvasEl.classList.add("stinger-active");
+              stinger.classList.add("playing");
+            }
+            if (tMs >= seg.swapAtMs && !stingerSwapped) {
+              stingerSwapped = true;
+              document.getElementById("bcHeader").style.opacity = "";
+              body.style.opacity = "";
+              currentSlideIdx = seg.toSlide;
+              currentPage = seg.toPage;
+              paintStageContent(false);
+            }
+            pauseAndSeekSubtree(stinger, tMs);
+            // Seek stageDepthPush on header/body
+            for (const a of document.getElementById("bcHeader").getAnimations()) {
+              a.pause(); a.currentTime = tMs;
+            }
+            for (const a of body.getAnimations()) {
+              a.pause(); a.currentTime = tMs;
+            }
+            if (stingerSwapped) {
+              const bodyElapsed = Math.max(0, tMs - seg.swapAtMs);
+              for (const child of body.children) {
+                pauseAndSeekSubtree(child, bodyElapsed);
+              }
+            }
+            await waitPaint();
+            return;
+          }
+
+          // Ensure stinger overlay is off for non-stinger segments
+          if (isNewSeg) {
+            stinger.classList.remove("playing");
+            canvasEl.classList.remove("stinger-active");
+            document.getElementById("bcHeader").style.opacity = "";
+            headerLeft.style.opacity = "";
+            headerLeft.style.transform = "";
+            body.style.opacity = "";
+            body.style.transform = "";
+          }
+
+          if (seg.type === "same_sport" || seg.type === "same_slide") {
+            if (isNewSeg) {
+              activeSegIdx = segIdx;
+              stingerSwapped = tMs >= seg.swapAtMs;
+              if (stingerSwapped) {
+                currentSlideIdx = seg.toSlide;
+                currentPage = seg.toPage;
+                paintStageContent(false);
+              } else {
+                currentSlideIdx = seg.fromSlide;
+                currentPage = seg.fromPage;
+                paintStageContent(false);
+                pauseAndSeekSubtree(body, 5000);
+              }
+            }
+            if (tMs < seg.swapAtMs) {
+              const k = Math.min(1, tMs / seg.swapAtMs);
+              const ease = k * k;
+              body.style.opacity = String(1 - ease);
+              body.style.transform = `translate3d(${(-18 * ease).toFixed(2)}px, 0, 0)`;
+              if (seg.type === "same_sport") {
+                headerLeft.style.opacity = String(1 - ease);
+                headerLeft.style.transform = `translate3d(0, ${(5 * ease).toFixed(2)}px, 0)`;
+              }
+            } else {
+              if (!stingerSwapped) {
+                stingerSwapped = true;
+                currentSlideIdx = seg.toSlide;
+                currentPage = seg.toPage;
+                paintStageContent(seg.type === "same_slide");
+              }
+              const k = Math.min(1, (tMs - seg.swapAtMs) / Math.max(1, seg.durationMs - seg.swapAtMs));
+              const ease = 1 - Math.pow(1 - k, 3);
+              body.style.opacity = String(ease);
+              body.style.transform = `translate3d(${(14 * (1 - ease)).toFixed(2)}px, 0, 0)`;
+              if (seg.type === "same_sport") {
+                headerLeft.style.opacity = String(ease);
+                headerLeft.style.transform = `translate3d(0, ${(5 * (1 - ease)).toFixed(2)}px, 0)`;
+              }
+              pauseAndSeekSubtree(body, Math.max(0, tMs - seg.swapAtMs));
+            }
+            await waitPaint();
+            return;
+          }
+
+          if (seg.type === "entrance") {
+            if (isNewSeg) {
+              activeSegIdx = segIdx;
+              currentSlideIdx = seg.toSlide;
+              currentPage = seg.toPage;
+              paintStageContent(false);
+            }
+            pauseAndSeekSubtree(body, tMs);
+            await waitPaint();
+            return;
+          }
+
+          if (seg.type === "hold") {
+            if (isNewSeg) {
+              activeSegIdx = segIdx;
+              currentSlideIdx = seg.toSlide;
+              currentPage = seg.toPage;
+              paintStageContent(false);
+            }
+            pauseAndSeekSubtree(body, 5000);
+            await waitPaint();
+          }
+        },
+
+        async encodeFrame(b64Jpeg, repeatCount) {
+          const binStr = atob(b64Jpeg);
+          const bytes = new Uint8Array(binStr.length);
+          for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+          const blob = new Blob([bytes], { type: "image/jpeg" });
+          const bmp = await createImageBitmap(blob);
+          const frameDurUs = Math.round(1_000_000 / targetFps);
+          const keyInterval = targetFps * 2;
+          try {
+            for (let r = 0; r < repeatCount; r++) {
+              const tsUs = Math.round((totalEncodedFrames * 1_000_000) / targetFps);
+              const vf = new VideoFrame(bmp, { timestamp: tsUs, duration: frameDurUs });
+              const isKey = totalEncodedFrames === 0 || (totalEncodedFrames % keyInterval === 0);
+              encoder.encode(vf, { keyFrame: isKey });
+              vf.close();
+              totalEncodedFrames++;
+              while (encoder.encodeQueueSize >= 10) {
+                await new Promise(res => setTimeout(res, 10));
+              }
+            }
+          } finally {
+            bmp.close();
+          }
+          return totalEncodedFrames;
+        },
+
+        async finishAndUpload(uploadUrl) {
+          await encoder.flush();
+          encoder.close();
+          encoder = null;
+
+          if (!avccBytes) throw new Error("未获取到 H.264 avcC 解码配置");
+          const count = encodedChunks.length;
+          let payloadBytes = 0;
+          for (const c of encodedChunks) payloadBytes += c.data.byteLength;
+          const totalLen = 4 + 4 + avccBytes.byteLength + 4 + count * 5 + payloadBytes;
+          const out = new Uint8Array(totalLen);
+          const dv = new DataView(out.buffer);
+          let off = 0;
+          out[off++] = 0x48; out[off++] = 0x32; out[off++] = 0x36; out[off++] = 0x34; // "H264"
+          dv.setUint32(off, avccBytes.byteLength, false); off += 4;
+          out.set(avccBytes, off); off += avccBytes.byteLength;
+          dv.setUint32(off, count, false); off += 4;
+          for (const c of encodedChunks) {
+            out[off++] = c.isKey ? 1 : 0;
+            dv.setUint32(off, c.data.byteLength, false); off += 4;
+          }
+          for (const c of encodedChunks) {
+            out.set(c.data, off);
+            off += c.data.byteLength;
+          }
+          const resp = await fetch(uploadUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/octet-stream" },
+            body: out,
+          });
+          if (!resp.ok) throw new Error("回传编码流失败: HTTP " + resp.status);
+          encodedChunks = [];
+          return { frames: count, bytes: totalLen };
+        },
+      };
+    })();
+
+    function openSettings() {
+      const bd = document.getElementById("settingsBackdrop");
+      bd.inert = false;
+      bd.classList.add("open");
+    }
+    function closeSettings() {
+      const bd = document.getElementById("settingsBackdrop");
+      bd.classList.remove("open");
+      bd.inert = true;
+    }
+
+    async function saveSettingsSilent() {
+      fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          proxy_url: document.getElementById("proxyInput").value.trim(),
+          program_title: document.getElementById("programTitleInput").value.trim(),
+          auto_interval: Number(document.getElementById("intervalSelect").value) || 8,
+          bg_mode: document.getElementById("bgModeSelect").value,
+        }),
+      }).catch(() => {});
+    }
+
+    async function saveSettingsToServer() {
+      await saveSettingsSilent();
+      showToast("设置已保存");
+      closeSettings();
+    }
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") { closeSettings(); closeExportModal(); return; }
+      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT") return;
+      if (document.getElementById("exportBackdrop").classList.contains("open") ||
+          document.getElementById("settingsBackdrop").classList.contains("open")) return;
+      if (e.key === "ArrowRight") stepPage(1);
+      if (e.key === "ArrowLeft") stepPage(-1);
+      if (e.key === " ") { e.preventDefault(); toggleAutoPlay(); }
+      if (e.key.toLowerCase() === "f") enterFullscreen();
+    });
+
+    function sendHeartbeat() {
+      fetch("/api/heartbeat", { method: "POST", keepalive: true }).catch(() => {});
+    }
+    sendHeartbeat();
+    setInterval(sendHeartbeat, 3000);
+    window.addEventListener("pagehide", () => {
+      try { navigator.sendBeacon("/api/bye"); } catch (e) {}
+    });
+
+    loadInitialData();
+  </script>
+</body>
+</html>

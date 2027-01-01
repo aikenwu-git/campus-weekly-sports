@@ -1,0 +1,101 @@
+name: Build & Publish Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyInstaller
+        run: python -m pip install --upgrade pip pyinstaller
+
+      - name: Build standalone Windows EXE (no console, zero Python required)
+        run: |
+          pyinstaller --noconfirm --clean --onefile --noconsole `
+            --name "CampusWeeklySports" `
+            --add-data "web;web" `
+            web_app.py
+
+      - name: Download portable FFmpeg for full Windows bundle
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path tools_dl | Out-Null
+          $zipPath = "tools_dl/ffmpeg.zip"
+          Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile $zipPath -UseBasicParsing
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $zipPath))
+          $entry = $zip.Entries | Where-Object { $_.FullName -like "*/bin/ffmpeg.exe" } | Select-Object -First 1
+          if (-not $entry) { throw "ffmpeg.exe not found in archive" }
+          [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path (Get-Location) "tools_dl/ffmpeg.exe"), $true)
+          $zip.Dispose()
+
+      - name: Package Windows Release Assets & Portable Source ZIP
+        shell: pwsh
+        run: |
+          $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "${{ inputs.tag }}" }
+          New-Item -ItemType Directory -Force -Path release_assets | Out-Null
+
+          # 1. Full Windows EXE + Portable FFmpeg bundle (recommended for 1080p libx264 export)
+          $fullDir = "release_assets/full_pkg"
+          New-Item -ItemType Directory -Force -Path "$fullDir/tools" | Out-Null
+          Copy-Item "dist/CampusWeeklySports.exe" "$fullDir/CampusWeeklySports.exe"
+          Copy-Item "tools_dl/ffmpeg.exe" "$fullDir/tools/ffmpeg.exe"
+          Copy-Item "README.md" "$fullDir/README.md"
+          Copy-Item "LICENSE" "$fullDir/LICENSE"
+          Compress-Archive -Path "$fullDir/*" -DestinationPath "release_assets/CampusWeeklySports-$tag-win64-full.zip" -Force
+
+          # 2. Lightweight Standalone EXE (uses built-in browser H.264 encoder when FFmpeg is absent)
+          Copy-Item "dist/CampusWeeklySports.exe" "release_assets/CampusWeeklySports-$tag-win64.exe"
+
+          # 3. Portable Source ZIP (for users with Python 3.9+)
+          $srcDir = "release_assets/src_pkg"
+          New-Item -ItemType Directory -Force -Path "$srcDir/web/logos" | Out-Null
+          Copy-Item "*.py", "*.bat", "*.vbs", "README.md", "LICENSE" "$srcDir/"
+          Copy-Item "web/index.html" "$srcDir/web/index.html"
+          Copy-Item "web/logos/*.png" "$srcDir/web/logos/"
+          Compress-Archive -Path "$srcDir/*" -DestinationPath "release_assets/CampusWeeklySports-$tag-portable-source.zip" -Force
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+          name: "🏆 Campus Weekly Sports ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}"
+          generate_release_notes: false
+          body: |
+            ## ✨ 下载说明（开箱即用）
+
+            - **🟢 `CampusWeeklySports-*-win64-full.zip`（推荐 · 完整免安装版，含便携版 FFmpeg）**
+              无需安装 Python 或 FFmpeg，解压后直接双击 `CampusWeeklySports.exe` 即可无黑框打开工作台，内置便携版 `FFmpeg libx264` 4 路并发渲染引擎，一键导出 **1920×1080（25 / 30 / 50 / 60 fps）** 广播级 MP4 成片。
+            - **🟡 `CampusWeeklySports-*-win64.exe`（轻量单文件版）**
+              无需安装 Python，直接双击运行；不带 FFmpeg 时自动使用浏览器内置 H.264 编码器导出 1080p MP4。
+            - **🔵 `CampusWeeklySports-*-portable-source.zip`（源码绿色版）**
+              适合电脑已装 Python 3.9+ 或希望二次定制赛事与模板的用户；解压后双击 `启动体育模板工作台.vbs` 无黑框启动。
+
+            ## 🌟 核心亮点
+            - 🏆 **6 大常规赛事 + 2 大国际大赛预留**：F1、NBA、欧冠、英超、英雄联盟、无畏契约（VCT），底部预留 **奥运会/冬奥会** 与 **FIFA 世界杯** 专题位（休赛自动跳过，开赛自动激活）
+            - 📺 **统一 F1 电视转播视觉**：严格 16:9 锁定画幅、4 层几何斜切演播室背景、官方赛事 Logo 徽标与水印、冠军行纯白反色高亮表与 2×2 广播比分卡片
+            - 🎬 **2.5s 曲线变速 3D 金属转场**：双扇斜切碳纤 3D 闸门 + 6 层 Z 轴厚度晶曜徽标碑 + 演播室 3D 透视地面网格
+            - ⚡ **4 路并发 1080p MP4 渲染导出**：支持 `25 / 30 / 50 / 60 fps` 恒定帧率、`5 / 8 / 10 秒` 统一时长、自定义导出目录（默认系统下载目录），成片直接兼容剪映 / Premiere / 校园导播台
+          files: |
+            release_assets/CampusWeeklySports-*.exe
+            release_assets/CampusWeeklySports-*.zip
