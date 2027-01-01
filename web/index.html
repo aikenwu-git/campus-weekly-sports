@@ -474,14 +474,16 @@
 
     /* =====================================================================
        STRICT 16:9 LOCKED PERSISTENT BROADCAST MOTION GRAPHICS CANVAS
+       Fixed 1280x720 broadcast design grid, proportionally scaled via CSS zoom
+       so preview, 1080p/4K fullscreen, and 1080p MP4 export match 1:1.
        ===================================================================== */
     .broadcast-canvas {
-      width: min(calc(100cqw - 28px), calc((100cqh - 28px) * 16 / 9));
-      height: min(calc(100cqh - 28px), calc((100cqw - 28px) * 9 / 16));
-      aspect-ratio: 16 / 9;
+      width: 1280px;
+      height: 720px;
       flex-shrink: 0;
       position: relative;
       overflow: hidden;
+      container-type: inline-size;
       border-radius: 16px;
       corner-shape: squircle;
       display: flex;
@@ -493,8 +495,6 @@
     }
     .stage-viewport:fullscreen .broadcast-canvas,
     body.stage-only .broadcast-canvas {
-      width: min(100cqw, calc(100cqh * 16 / 9));
-      height: min(100cqh, calc(100cqw * 9 / 16));
       border-radius: 0;
       border: none;
     }
@@ -679,7 +679,7 @@
     }
     .bc-main-title {
       margin: 0;
-      font-size: clamp(19px, 2.05vw, 27px);
+      font-size: clamp(19px, 2.05cqw, 27px);
       font-weight: 400;
       letter-spacing: 0.6px;
       line-height: 1.18;
@@ -1051,7 +1051,7 @@
       88%, 100% { opacity: 0; transform: translate3d(0, -10px, 76px) scale(1.05); }
     }
     .stinger-title {
-      font-size: clamp(26px, 3vw, 38px);
+      font-size: clamp(26px, 3cqw, 38px);
       font-weight: 900;
       letter-spacing: 3.8px;
       background: linear-gradient(180deg, #ffffff 15%, #cbd5e1 100%);
@@ -1150,7 +1150,7 @@
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
     }
     .f1-tv-pos {
-      font-size: clamp(14px, 1.3vw, 17px);
+      font-size: clamp(14px, 1.3cqw, 17px);
       font-weight: 900;
       text-align: center;
       font-variant-numeric: tabular-nums;
@@ -1158,7 +1158,7 @@
     }
     .f1-tv-row.is-leader .f1-tv-pos {
       color: #0b0e17;
-      font-size: clamp(15px, 1.45vw, 19px);
+      font-size: clamp(15px, 1.45cqw, 19px);
     }
     .f1-tv-driver-cell {
       display: flex;
@@ -1171,7 +1171,7 @@
     }
     .f1-tv-driver-cn {
       flex-shrink: 0;
-      font-size: clamp(13.5px, 1.32vw, 17px);
+      font-size: clamp(13.5px, 1.32cqw, 17px);
       font-weight: 900;
       color: #ffffff;
       white-space: nowrap;
@@ -1182,7 +1182,7 @@
       color: #0b0e17;
     }
     .f1-tv-driver-en {
-      font-size: clamp(10.5px, 0.95vw, 12.5px);
+      font-size: clamp(10.5px, 0.95cqw, 12.5px);
       font-weight: 800;
       letter-spacing: 0.8px;
       text-transform: uppercase;
@@ -1212,7 +1212,7 @@
       box-shadow: none;
     }
     .f1-tv-team-name {
-      font-size: clamp(12.5px, 1.15vw, 14.5px);
+      font-size: clamp(12.5px, 1.15cqw, 14.5px);
       font-weight: 800;
       color: #e2e8f0;
       white-space: nowrap;
@@ -1224,7 +1224,7 @@
     }
     .f1-tv-time {
       text-align: right;
-      font-size: clamp(12.5px, 1.18vw, 15px);
+      font-size: clamp(12.5px, 1.18cqw, 15px);
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       color: #e2e8f0;
@@ -1236,7 +1236,7 @@
     }
     .f1-tv-pts {
       text-align: right;
-      font-size: clamp(13px, 1.25vw, 16px);
+      font-size: clamp(13px, 1.25cqw, 16px);
       font-weight: 900;
       font-variant-numeric: tabular-nums;
       color: #ffffff;
@@ -1247,7 +1247,7 @@
     }
     .f1-tv-wins {
       text-align: right;
-      font-size: clamp(11px, 0.98vw, 12.5px);
+      font-size: clamp(11px, 0.98cqw, 12.5px);
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       color: rgba(148, 163, 184, 0.9);
@@ -1281,7 +1281,7 @@
 
     /* Unified F1-Style Match Scoreboard / Roster / Major Standby Cells */
     .tv-date-tag {
-      font-size: clamp(11px, 1vw, 12.5px);
+      font-size: clamp(11px, 1cqw, 12.5px);
       font-weight: 800;
       font-variant-numeric: tabular-nums;
       color: rgba(148, 163, 184, 0.88);
@@ -1308,7 +1308,7 @@
       text-align: left;
     }
     .tv-match-name {
-      font-size: clamp(13.5px, 1.3vw, 16.5px);
+      font-size: clamp(13.5px, 1.3cqw, 16.5px);
       font-weight: 900;
       color: #ffffff;
       white-space: nowrap;
@@ -1327,7 +1327,7 @@
     }
     .tv-score-pill {
       text-align: center;
-      font-size: clamp(14px, 1.38vw, 18px);
+      font-size: clamp(14px, 1.38cqw, 18px);
       font-weight: 900;
       font-variant-numeric: tabular-nums;
       letter-spacing: 1px;
@@ -1344,7 +1344,7 @@
       color: #ffffff;
     }
     .tv-meta-note {
-      font-size: clamp(11.5px, 1.02vw, 13px);
+      font-size: clamp(11.5px, 1.02cqw, 13px);
       font-weight: 600;
       color: rgba(203, 213, 225, 0.88);
       white-space: nowrap;
@@ -1378,7 +1378,7 @@
       color: #ffffff;
     }
     .tv-lane-id {
-      font-size: clamp(12px, 1.1vw, 14px);
+      font-size: clamp(12px, 1.1cqw, 14px);
       font-weight: 800;
       color: #f8fafc;
       text-align: center;
@@ -1395,7 +1395,7 @@
     }
     .tv-countdown-val {
       text-align: right;
-      font-size: clamp(16px, 1.6vw, 22px);
+      font-size: clamp(16px, 1.6cqw, 22px);
       font-weight: 900;
       font-variant-numeric: tabular-nums;
       color: #ffffff;
@@ -1634,7 +1634,7 @@
       box-shadow: 0 0 10px var(--c, transparent);
     }
     .tv-card-team {
-      font-size: clamp(16px, 1.55vw, 21px);
+      font-size: clamp(16px, 1.55cqw, 21px);
       font-weight: 900;
       color: #ffffff;
       white-space: nowrap;
@@ -1646,7 +1646,7 @@
       font-weight: 700;
     }
     .tv-card-score {
-      font-size: clamp(20px, 2.05vw, 27px);
+      font-size: clamp(20px, 2.05cqw, 27px);
       font-weight: 900;
       font-variant-numeric: tabular-nums;
       letter-spacing: 1.5px;
@@ -3136,7 +3136,7 @@
                   <div class="f1-tv-row ${isNext ? "is-leader" : ""}" style="--i:${i};grid-template-columns:${cols};">
                     <div style="text-align:center;"><span class="tv-league-chip">${esc(ev.kind)}</span></div>
                     <div class="f1-tv-driver-cell">
-                      <span class="f1-tv-driver-cn" style="font-size:clamp(15px,1.5vw,20px);">${esc(ev.name)}</span>
+                      <span class="f1-tv-driver-cn" style="font-size:clamp(15px,1.5cqw,20px);">${esc(ev.name)}</span>
                     </div>
                     <div class="f1-tv-team-name">${esc(ev.host)}</div>
                     <div class="tv-date-tag">${esc(ev.start_date)}</div>
@@ -3203,7 +3203,7 @@
                 <div class="f1-tv-row is-leader" style="--i:0;grid-template-columns:${cols};">
                   <div style="text-align:center;"><span class="tv-league-chip">正赛预留</span></div>
                   <div class="f1-tv-driver-cell">
-                    <span class="f1-tv-driver-cn" style="font-size:clamp(15px,1.55vw,21px);">${esc(nxt.name)}</span>
+                    <span class="f1-tv-driver-cn" style="font-size:clamp(15px,1.55cqw,21px);">${esc(nxt.name)}</span>
                   </div>
                   <div class="f1-tv-team-name">${esc(nxt.host)}</div>
                   <div class="tv-date-tag">${esc(nxt.start_date)}</div>
@@ -3322,6 +3322,7 @@
       renderSlideList();
       if (isStageOnly) {
         document.body.classList.add("stage-only");
+        syncCanvasScale();
         if (isExportMode) {
           document.body.classList.add("export-mode");
           const reqBg = urlParams.get("bg");
@@ -4175,6 +4176,29 @@
     window.addEventListener("pagehide", () => {
       try { navigator.sendBeacon("/api/bye"); } catch (e) {}
     });
+
+    function syncCanvasScale() {
+      const vp = document.getElementById("stageViewport");
+      const cv = document.getElementById("broadcastCanvas");
+      if (!vp || !cv) return;
+      const isFull = document.fullscreenElement === vp || document.body.classList.contains("stage-only");
+      const pad = isFull ? 0 : 28;
+      const availW = Math.max(160, vp.clientWidth - pad);
+      const availH = Math.max(90, vp.clientHeight - pad);
+      const scale = Math.min(availW / 1280, availH / 720);
+      cv.style.zoom = Math.abs(scale - 1) < 0.001 ? "1" : scale.toFixed(5);
+    }
+    (() => {
+      const vp = document.getElementById("stageViewport");
+      if (vp && typeof ResizeObserver === "function") {
+        new ResizeObserver(syncCanvasScale).observe(vp);
+      }
+      window.addEventListener("resize", syncCanvasScale);
+      document.addEventListener("fullscreenchange", () => {
+        syncCanvasScale();
+        requestAnimationFrame(syncCanvasScale);
+      });
+    })();
 
     loadInitialData();
   </script>
