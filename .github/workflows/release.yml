@@ -19,10 +19,10 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -93,7 +93,7 @@ jobs:
           Compress-Archive -Path "$srcDir/*" -DestinationPath "release_assets/CampusWeeklySports-$tag-portable-source.zip" -Force
 
       - name: Upload Windows Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: assets-windows
           path: |
@@ -101,13 +101,14 @@ jobs:
             release_assets/CampusWeeklySports-*.zip
 
   build-macos:
-    runs-on: macos-latest
+    runs-on: macos-15
+    timeout-minutes: 25
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -155,7 +156,7 @@ jobs:
           ditto -c -k --sequesterRsrc --keepParent "dist/CampusWeeklySports.app" "release_assets/CampusWeeklySports-${TAG}-macos-arm64-lite.zip"
 
       - name: Upload macOS Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: assets-macos
           path: release_assets/CampusWeeklySports-*.zip
@@ -164,10 +165,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -210,7 +211,7 @@ jobs:
           tar -czf "release_assets/CampusWeeklySports-${TAG}-linux-x86_64-lite.tar.gz" -C release_assets/linux_lite .
 
       - name: Upload Linux Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: assets-linux
           path: |
@@ -219,10 +220,11 @@ jobs:
 
   publish-release:
     needs: [build-windows, build-macos, build-linux]
+    if: always() && needs.build-windows.result == 'success' && needs.build-linux.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Download all platform artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: all_assets
           merge-multiple: true
@@ -231,7 +233,7 @@ jobs:
         run: ls -lh all_assets
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
           name: "Campus Weekly Sports ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}"
