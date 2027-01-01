@@ -37,30 +37,53 @@ _DIALOG_OPEN_COUNT = 0
 
 
 def _pick_folder_dialog(initial_dir: str) -> str:
-    """Open a native Windows folder selection dialog via isolated tkinter subprocess.
+    """Open a native Windows folder selection dialog safe for both Python and PyInstaller EXE.
 
-    Uses a temp UTF-8 file to pass back the chosen path so it works reliably under
-    both python.exe and windowless pythonw.exe (where sys.stdout is None).
+    Uses PowerShell + System.Windows.Forms.FolderBrowserDialog on Windows (works even
+    inside a frozen --onefile EXE where sys.executable is not python.exe), falling back
+    to tkinter on non-Windows platforms.
     """
     import tempfile
 
     fd, out_tmp = tempfile.mkstemp(prefix="sports_pick_dir_", suffix=".txt")
     os.close(fd)
     try:
-        script = (
-            "import sys, tkinter as tk; from tkinter import filedialog; "
-            "root = tk.Tk(); root.withdraw(); root.attributes('-topmost', True); "
-            "p = filedialog.askdirectory(title='选择 1080p 视频导出目录', initialdir=sys.argv[1]); "
-            "open(sys.argv[2], 'w', encoding='utf-8').write(p or ''); root.destroy()"
-        )
         creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-        subprocess.run(
-            [sys.executable, "-c", script, initial_dir, out_tmp],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            timeout=180,
-            creationflags=creationflags,
-        )
+        if os.name == "nt":
+            ps_script = (
+                "Add-Type -AssemblyName System.Windows.Forms; "
+                "$f = New-Object System.Windows.Forms.Form; "
+                "$f.TopMost = $true; $f.StartPosition = 'CenterScreen'; "
+                "$d = New-Object System.Windows.Forms.FolderBrowserDialog; "
+                "$d.Description = '选择 1080p 视频导出目录'; "
+                "$d.UseDescriptionForTitle = $true; "
+                "$d.ShowNewFolderButton = $true; "
+                "if ($env:SPORTS_INIT_DIR -and (Test-Path $env:SPORTS_INIT_DIR)) { $d.SelectedPath = $env:SPORTS_INIT_DIR }; "
+                "$res = $d.ShowDialog($f); "
+                "$f.Dispose(); "
+                "$p = if ($res -eq [System.Windows.Forms.DialogResult]::OK) { $d.SelectedPath } else { '' }; "
+                "[System.IO.File]::WriteAllText($env:SPORTS_PICK_OUT, $p, [System.Text.Encoding]::UTF8)"
+            )
+            env = dict(os.environ)
+            env["SPORTS_INIT_DIR"] = initial_dir or ""
+            env["SPORTS_PICK_OUT"] = out_tmp
+            subprocess.run(
+                ["powershell", "-NoProfile", "-STA", "-Command", ps_script],
+                env=env,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=180,
+                creationflags=creationflags,
+            )
+        else:
+            import tkinter as tk
+            from tkinter import filedialog
+
+            root = tk.Tk()
+            root.withdraw()
+            chosen = filedialog.askdirectory(title="选择 1080p 视频导出目录", initialdir=initial_dir)
+            root.destroy()
+            Path(out_tmp).write_text(chosen or "", encoding="utf-8")
         return Path(out_tmp).read_text(encoding="utf-8", errors="replace").strip()
     finally:
         try:
