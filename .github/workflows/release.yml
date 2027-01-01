@@ -216,9 +216,15 @@ jobs:
           if not bullets:
               bullets = ["- 常规优化与稳定性提升"]
 
-          changelog = f"## 🆕 本次更新内容（{tag}）\n" + "\n".join(bullets)
+          changelog = f"## 🚀 本次更新内容（{tag}）\n" + "\n".join(bullets)
           template = textwrap.dedent("""
-          ## ✨ 下载说明（Windows / Linux / 跨平台源码版）
+          ## 🌟 核心亮点
+          - 🏆 **6 大常规赛事 + 2 大国际大赛预留**：F1、NBA、欧冠、英超、英雄联盟、无畏契约（VCT），底部预留 **奥运会/冬奥会** 与 **FIFA 世界杯** 专题位
+          - 🔤 **四层广播级开源离线字体**：内置得意黑（标题）+ 思源黑体 Regular/Bold + Chakra Petch（数字）
+          - 🎬 **完整片头片尾 + 2.5s 3D 金属转场**：3 秒「校园体育新闻」片头停顿 + 3D 金属闸门转场 + 结尾 1.6 秒缓慢黑场，全接缝零闪帧
+          - ⚡ **6 路并发 + 静帧零重编码拼接**：跳过 85%+ 重复静帧，极速输出标准 `1920×1080` H.264 MP4
+
+          ## 📦 下载说明（Windows / Linux / 跨平台源码版）
 
           | 平台 | 文件名 | 版本说明 |
           | :--- | :--- | :--- |
@@ -230,14 +236,8 @@ jobs:
           | 📦 **全平台源码绿色版** | `CampusWeeklySports-*-portable-source.zip` | 零 `pip` 依赖、含离线字体与脚本，支持 Windows / macOS（双击 `.command`）/ Linux |
 
           > 💡 **纯净运行**：所有运行缓存与配置统一存放在系统 **`文档/CampusWeeklySports`** 目录，不会在程序旁边生成任何杂乱文件；视频默认导出至系统「下载」目录。
-
-          ## 🌟 核心亮点
-          - 🏆 **6 大常规赛事 + 2 大国际大赛预留**：F1、NBA、欧冠、英超、英雄联盟、无畏契约（VCT），底部预留 **奥运会/冬奥会** 与 **FIFA 世界杯** 专题位
-          - 🔤 **四层广播级开源离线字体**：内置得意黑（标题）+ 思源黑体 Regular/Bold + Chakra Petch（数字）
-          - 🎬 **完整片头片尾 + 2.5s 3D 金属转场**：3 秒「校园体育新闻」片头停顿 + 3D 金属闸门转场 + 结尾 1.6 秒缓慢黑场，全接缝零闪帧
-          - ⚡ **6 路并发 + 静帧零重编码拼接**：跳过 85%+ 重复静帧，极速输出标准 `1920×1080` H.264 MP4
           """).strip()
-          Path("release_body.md").write_text(f"{changelog}\n\n{template}\n", encoding="utf-8")
+          Path("release_body.md").write_text(f"{template}\n\n{changelog}\n", encoding="utf-8")
           PY
 
       - name: Create GitHub Release
