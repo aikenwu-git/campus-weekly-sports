@@ -7,15 +7,15 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v1.1.0)"
+        description: "Release tag (e.g. v1.2.0)"
         required: true
-        default: "v1.1.0"
+        default: "v1.2.0"
 
 permissions:
   contents: write
 
 jobs:
-  build-windows-release:
+  build-windows:
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -29,19 +29,18 @@ jobs:
       - name: Install PyInstaller
         run: python -m pip install --upgrade pip pyinstaller
 
-      - name: Download portable FFmpeg for Full Single-File EXE
+      - name: Download portable Windows FFmpeg
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path tools_dl | Out-Null
-          $zipPath = "tools_dl/ffmpeg.zip"
-          Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile $zipPath -UseBasicParsing
-          Add-Type -AssemblyName System.IO.Compression.FileSystem
-          $zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $zipPath))
-          $entry = $zip.Entries | Where-Object { $_.FullName -like "*/bin/ffmpeg.exe" } | Select-Object -First 1
-          if (-not $entry) { throw "ffmpeg.exe not found in archive" }
-          [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path (Get-Location) "tools_dl/ffmpeg.exe"), $true)
-          $zip.Dispose()
-          if (-not (Test-Path "tools_dl/ffmpeg.exe")) { throw "Failed to extract ffmpeg.exe" }
+          $gzPath = "tools_dl/ffmpeg-win32-x64.gz"
+          Invoke-WebRequest -Uri "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-win32-x64.gz" -OutFile $gzPath -UseBasicParsing
+          $inStream = [System.IO.File]::OpenRead((Resolve-Path $gzPath))
+          $gzStream = New-Object System.IO.Compression.GZipStream($inStream, [System.IO.Compression.CompressionMode]::Decompress)
+          $outStream = [System.IO.File]::Create((Join-Path (Get-Location) "tools_dl/ffmpeg.exe"))
+          $gzStream.CopyTo($outStream)
+          $outStream.Close(); $gzStream.Close(); $inStream.Close()
+          if ((Get-Item "tools_dl/ffmpeg.exe").Length -lt 10000000) { throw "Invalid Windows ffmpeg.exe" }
 
       - name: Build Full Single-File EXE (with embedded native FFmpeg)
         shell: pwsh
@@ -53,7 +52,7 @@ jobs:
             --add-binary "tools_dl/ffmpeg.exe;tools" `
             web_app.py
 
-      - name: Build Portable Lite Single-File EXE (compact, no embedded FFmpeg)
+      - name: Build Portable Lite Single-File EXE (no embedded FFmpeg)
         shell: pwsh
         run: |
           pyinstaller --noconfirm --clean --onefile --noconsole `
@@ -62,14 +61,174 @@ jobs:
             --add-data "web;web" `
             web_app.py
 
-      - name: Prepare Release Assets (Full EXE + Portable Lite EXE)
+      - name: Package Windows EXEs, Full ZIP & Portable Source ZIP
         shell: pwsh
         run: |
           $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "${{ inputs.tag }}" }
           New-Item -ItemType Directory -Force -Path release_assets | Out-Null
+
+          # 1. Windows Full Single-File EXE (embedded FFmpeg)
           Copy-Item "dist/CampusWeeklySports-full.exe" "release_assets/CampusWeeklySports-$tag-win64-full-ffmpeg.exe"
+
+          # 2. Windows Portable Lite Single-File EXE
           Copy-Item "dist/CampusWeeklySports-lite.exe" "release_assets/CampusWeeklySports-$tag-win64-portable-lite.exe"
-          Get-ChildItem release_assets | Select-Object Name, Length
+
+          # 3. Windows Full ZIP (EXE + external tools/ffmpeg.exe + docs)
+          $fullDir = "release_assets/win_full_pkg"
+          New-Item -ItemType Directory -Force -Path "$fullDir/tools" | Out-Null
+          Copy-Item "dist/CampusWeeklySports-lite.exe" "$fullDir/CampusWeeklySports.exe"
+          Copy-Item "tools_dl/ffmpeg.exe" "$fullDir/tools/ffmpeg.exe"
+          Copy-Item "README.md", "LICENSE" "$fullDir/"
+          Compress-Archive -Path "$fullDir/*" -DestinationPath "release_assets/CampusWeeklySports-$tag-win64-full.zip" -Force
+
+          # 4. Cross-Platform Portable Source ZIP
+          $srcDir = "release_assets/src_pkg"
+          New-Item -ItemType Directory -Force -Path "$srcDir/web/logos", "$srcDir/web/fonts", "$srcDir/assets" | Out-Null
+          Copy-Item "*.py", "*.bat", "*.vbs", "README.md", "LICENSE" "$srcDir/"
+          Copy-Item "web/index.html" "$srcDir/web/index.html"
+          if (Test-Path "web/favicon.png") { Copy-Item "web/favicon.png" "$srcDir/web/favicon.png" }
+          Copy-Item "web/logos/*.png" "$srcDir/web/logos/"
+          if (Test-Path "web/fonts") { Copy-Item "web/fonts/*" "$srcDir/web/fonts/" }
+          if (Test-Path "assets/app.ico") { Copy-Item "assets/app.ico" "$srcDir/assets/app.ico" }
+          Compress-Archive -Path "$srcDir/*" -DestinationPath "release_assets/CampusWeeklySports-$tag-portable-source.zip" -Force
+
+      - name: Upload Windows Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: assets-windows
+          path: |
+            release_assets/CampusWeeklySports-*.exe
+            release_assets/CampusWeeklySports-*.zip
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyInstaller
+        run: python -m pip install --upgrade pip pyinstaller
+
+      - name: Download static macOS arm64 FFmpeg & build native .icns
+        run: |
+          mkdir -p tools_dl app.iconset
+          curl -fSL "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-darwin-arm64.gz" | gunzip > tools_dl/ffmpeg
+          chmod +x tools_dl/ffmpeg
+          ./tools_dl/ffmpeg -version | head -n 1
+
+          sips -z 16 16     docs/app-icon.png --out app.iconset/icon_16x16.png
+          sips -z 32 32     docs/app-icon.png --out app.iconset/icon_16x16@2x.png
+          sips -z 32 32     docs/app-icon.png --out app.iconset/icon_32x32.png
+          sips -z 64 64     docs/app-icon.png --out app.iconset/icon_32x32@2x.png
+          sips -z 128 128   docs/app-icon.png --out app.iconset/icon_128x128.png
+          sips -z 256 256   docs/app-icon.png --out app.iconset/icon_128x128@2x.png
+          sips -z 256 256   docs/app-icon.png --out app.iconset/icon_256x256.png
+          iconutil -c icns app.iconset -o assets/app.icns
+
+      - name: Build macOS Full App (.app with embedded FFmpeg)
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then TAG="${{ inputs.tag }}"; fi
+          mkdir -p release_assets
+          pyinstaller --noconfirm --clean --onedir --windowed \
+            --name "CampusWeeklySports" \
+            --icon "assets/app.icns" \
+            --add-data "web:web" \
+            --add-binary "tools_dl/ffmpeg:tools" \
+            web_app.py
+          ditto -c -k --sequesterRsrc --keepParent "dist/CampusWeeklySports.app" "release_assets/CampusWeeklySports-${TAG}-macos-arm64-full.zip"
+
+      - name: Build macOS Lite App (.app without FFmpeg)
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then TAG="${{ inputs.tag }}"; fi
+          pyinstaller --noconfirm --clean --onedir --windowed \
+            --name "CampusWeeklySports" \
+            --icon "assets/app.icns" \
+            --add-data "web:web" \
+            web_app.py
+          ditto -c -k --sequesterRsrc --keepParent "dist/CampusWeeklySports.app" "release_assets/CampusWeeklySports-${TAG}-macos-arm64-lite.zip"
+
+      - name: Upload macOS Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: assets-macos
+          path: release_assets/CampusWeeklySports-*.zip
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyInstaller
+        run: python -m pip install --upgrade pip pyinstaller
+
+      - name: Download static Linux x86_64 FFmpeg
+        run: |
+          mkdir -p tools_dl
+          curl -fSL "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-linux-x64.gz" | gunzip > tools_dl/ffmpeg
+          chmod +x tools_dl/ffmpeg
+          ./tools_dl/ffmpeg -version | head -n 1
+
+      - name: Build Linux Full & Lite Binaries
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then TAG="${{ inputs.tag }}"; fi
+          mkdir -p release_assets/linux_full release_assets/linux_lite
+
+          # 1. Full binary (embedded static FFmpeg)
+          pyinstaller --noconfirm --clean --onefile \
+            --name "CampusWeeklySports" \
+            --add-data "web:web" \
+            --add-binary "tools_dl/ffmpeg:tools" \
+            web_app.py
+          cp dist/CampusWeeklySports release_assets/linux_full/CampusWeeklySports
+          chmod +x release_assets/linux_full/CampusWeeklySports
+          cp README.md LICENSE release_assets/linux_full/
+          tar -czf "release_assets/CampusWeeklySports-${TAG}-linux-x86_64-full.tar.gz" -C release_assets/linux_full .
+          (cd release_assets/linux_full && zip -qr "../CampusWeeklySports-${TAG}-linux-x86_64-full.zip" .)
+
+          # 2. Lite binary (compact, no FFmpeg)
+          pyinstaller --noconfirm --clean --onefile \
+            --name "CampusWeeklySports" \
+            --add-data "web:web" \
+            web_app.py
+          cp dist/CampusWeeklySports release_assets/linux_lite/CampusWeeklySports
+          chmod +x release_assets/linux_lite/CampusWeeklySports
+          cp README.md LICENSE release_assets/linux_lite/
+          tar -czf "release_assets/CampusWeeklySports-${TAG}-linux-x86_64-lite.tar.gz" -C release_assets/linux_lite .
+
+      - name: Upload Linux Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: assets-linux
+          path: |
+            release_assets/CampusWeeklySports-*.tar.gz
+            release_assets/CampusWeeklySports-*.zip
+
+  publish-release:
+    needs: [build-windows, build-macos, build-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: all_assets
+          merge-multiple: true
+
+      - name: List Release Files
+        run: ls -lh all_assets
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -78,19 +237,24 @@ jobs:
           name: "Campus Weekly Sports ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}"
           generate_release_notes: false
           body: |
-            ## ✨ 下载说明（两个单文件 EXE，按需二选一，均已内置专属图标）
+            ## ✨ 全平台下载说明（Windows / macOS / Linux）
 
-            | 文件名 | 版本定位 | 特点说明 |
+            | 平台 | 文件名 | 版本说明 |
             | :--- | :--- | :--- |
-            | 🟢 **`CampusWeeklySports-*-win64-full-ffmpeg.exe`** | **完整极速版（强烈推荐）** | **单文件直接内置原生便携 FFmpeg**，无需解压、旁边无需任何 `tools` 文件夹，放到桌面双击即自动启用 **6 路动态并发 + 静帧零重编码拼接 + 多核 `libx264` / NVENC** 极速渲染 1080p（25/30/50/60fps）MP4！ |
-            | 🟡 **`CampusWeeklySports-*-win64-portable-lite.exe`** | **轻量便携版（体积小巧）** | 不内嵌 FFmpeg，单文件体积小巧，适合快速浏览、大屏全屏播报或 U 盘随身携带；导出视频时默认使用浏览器内置 H.264 编码器（如本机已安装 FFmpeg 也会自动调用）。 |
+            | 🪟 **Windows 完整单文件版** | `CampusWeeklySports-*-win64-full-ffmpeg.exe` | **强烈推荐**：单文件内置原生便携 FFmpeg，放到桌面双击即可满速启用 **6 路并发 + 静帧零重编码拼接** 渲染 1080p MP4 |
+            | 🪟 **Windows 轻量单文件版** | `CampusWeeklySports-*-win64-portable-lite.exe` | 体积小巧，不含 FFmpeg，适合快速预览/大屏播报（导出默认使用浏览器内置 H.264） |
+            | 🪟 **Windows 完整压缩包版** | `CampusWeeklySports-*-win64-full.zip` | 解压即用，包含 EXE 与外置 `tools/ffmpeg.exe`（启动更快，无需单文件自解压） |
+            | 🍎 **macOS 完整版 (Apple Silicon)** | `CampusWeeklySports-*-macos-arm64-full.zip` | 解压得到 `CampusWeeklySports.app`，内置原生 arm64 静态 FFmpeg |
+            | 🍎 **macOS 轻量版 (Apple Silicon)** | `CampusWeeklySports-*-macos-arm64-lite.zip` | 解压得到轻量版 `CampusWeeklySports.app` |
+            | 🐧 **Linux 完整版 (x86_64)** | `CampusWeeklySports-*-linux-x86_64-full.tar.gz` / `.zip` | 内置静态 FFmpeg，解压直接运行 `./CampusWeeklySports` |
+            | 🐧 **Linux 轻量版 (x86_64)** | `CampusWeeklySports-*-linux-x86_64-lite.tar.gz` | 轻量单文件二进制版本 |
+            | 📦 **全平台源码绿色版** | `CampusWeeklySports-*-portable-source.zip` | 零 `pip` 依赖，含离线字体与脚本，适合 Python 3.9+ 二次定制 |
 
-            > 💡 **纯净不留残留**：所有运行缓存与配置统一存放在系统 **`文档\CampusWeeklySports`** 目录，绝不在 `.exe` 旁边生成任何杂乱文件；视频默认导出至系统「下载」目录。
+            > 💡 **纯净运行**：所有运行缓存与配置统一存放在系统 **`文档/CampusWeeklySports`** 目录，不会在程序旁边生成任何杂乱文件；视频默认导出至系统「下载」目录。
 
             ## 🌟 核心亮点
             - 🏆 **6 大常规赛事 + 2 大国际大赛预留**：F1、NBA、欧冠、英超、英雄联盟、无畏契约（VCT），底部预留 **奥运会/冬奥会** 与 **FIFA 世界杯** 专题位
             - 🔤 **四层广播级开源离线字体**：内置得意黑（标题）+ 思源黑体 Regular/Bold + Chakra Petch（数字）
             - 🎬 **完整片头片尾 + 2.5s 3D 金属转场**：3 秒「校园体育新闻」片头停顿 + 3D 金属闸门转场 + 结尾 1.6 秒缓慢黑场，全接缝零闪帧
             - ⚡ **6 路并发 + 静帧零重编码拼接**：跳过 85%+ 重复静帧，极速输出标准 `1920×1080` H.264 MP4
-          files: |
-            release_assets/CampusWeeklySports-*.exe
+          files: all_assets/*

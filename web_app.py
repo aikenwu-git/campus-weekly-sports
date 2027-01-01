@@ -100,15 +100,45 @@ def _pick_folder_dialog(initial_dir: str) -> str:
                 timeout=180,
                 creationflags=creationflags,
             )
+        elif sys.platform == "darwin":
+            script = 'POSIX path of (choose folder with prompt "选择 1080p 视频导出目录")'
+            r = subprocess.run(
+                ["osascript", "-e", script],
+                capture_output=True,
+                text=True,
+                timeout=180,
+            )
+            chosen = r.stdout.strip() if r.returncode == 0 else ""
+            Path(out_tmp).write_text(chosen, encoding="utf-8")
         else:
-            import tkinter as tk
-            from tkinter import filedialog
+            import shutil as _shutil
 
-            root = tk.Tk()
-            root.withdraw()
-            chosen = filedialog.askdirectory(title="选择 1080p 视频导出目录", initialdir=initial_dir)
-            root.destroy()
-            Path(out_tmp).write_text(chosen or "", encoding="utf-8")
+            chosen = ""
+            if _shutil.which("zenity"):
+                r = subprocess.run(
+                    ["zenity", "--file-selection", "--directory", "--title=选择 1080p 视频导出目录"],
+                    capture_output=True,
+                    text=True,
+                    timeout=180,
+                )
+                chosen = r.stdout.strip() if r.returncode == 0 else ""
+            elif _shutil.which("kdialog"):
+                r = subprocess.run(
+                    ["kdialog", "--getexistingdirectory", initial_dir or str(Path.home())],
+                    capture_output=True,
+                    text=True,
+                    timeout=180,
+                )
+                chosen = r.stdout.strip() if r.returncode == 0 else ""
+            else:
+                import tkinter as tk
+                from tkinter import filedialog
+
+                root = tk.Tk()
+                root.withdraw()
+                chosen = filedialog.askdirectory(title="选择 1080p 视频导出目录", initialdir=initial_dir) or ""
+                root.destroy()
+            Path(out_tmp).write_text(chosen, encoding="utf-8")
         return Path(out_tmp).read_text(encoding="utf-8", errors="replace").strip()
     finally:
         try:
@@ -359,14 +389,19 @@ class SportsWorkbenchHandler(BaseHTTPRequestHandler):
             exports_dir = _RENDER_MANAGER.exports_dir
             exports_dir.mkdir(parents=True, exist_ok=True)
             try:
-                if target_file:
-                    safe_path = exports_dir / os.path.basename(target_file)
-                    if safe_path.is_file():
+                safe_path = (exports_dir / os.path.basename(target_file)) if target_file else None
+                if os.name == "nt":
+                    if safe_path and safe_path.is_file():
                         subprocess.Popen(["explorer", f"/select,{safe_path}"])
                     else:
                         os.startfile(str(exports_dir))
+                elif sys.platform == "darwin":
+                    if safe_path and safe_path.is_file():
+                        subprocess.Popen(["open", "-R", str(safe_path)])
+                    else:
+                        subprocess.Popen(["open", str(exports_dir)])
                 else:
-                    os.startfile(str(exports_dir))
+                    subprocess.Popen(["xdg-open", str(exports_dir)])
                 _json_response(self, {"ok": True, "exports_dir": str(exports_dir)})
             except Exception as exc:
                 _json_response(self, {"ok": False, "message": str(exc)}, 500)

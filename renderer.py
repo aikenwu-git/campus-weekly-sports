@@ -35,15 +35,37 @@ SUPPORTED_FPS = (25, 30, 50, 60)
 
 
 def find_browser_exe() -> Optional[str]:
-    """Locate Microsoft Edge or Google Chrome on Windows."""
-    candidates = [
-        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
-        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
-        shutil.which("msedge") or "",
-        shutil.which("chrome") or "",
-    ]
+    """Locate Edge, Chrome, or Chromium across Windows, macOS, and Linux."""
+    if os.name == "nt":
+        candidates = [
+            r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+            r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+            shutil.which("msedge") or "",
+            shutil.which("chrome") or "",
+        ]
+    elif sys.platform == "darwin":
+        candidates = [
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+            "/Applications/Chromium.app/Contents/MacOS/Chromium",
+            "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+            shutil.which("google-chrome") or "",
+            shutil.which("chromium") or "",
+        ]
+    else:
+        candidates = [
+            shutil.which("google-chrome") or "",
+            shutil.which("google-chrome-stable") or "",
+            shutil.which("chromium") or "",
+            shutil.which("chromium-browser") or "",
+            shutil.which("microsoft-edge") or "",
+            shutil.which("microsoft-edge-stable") or "",
+            "/usr/bin/google-chrome",
+            "/usr/bin/chromium",
+            "/usr/bin/chromium-browser",
+        ]
     for path in candidates:
         if path and os.path.isfile(path):
             return path
@@ -114,23 +136,29 @@ def probe_best_h264_encoder(ffmpeg_exe: str) -> Tuple[str, List[str], str]:
 
 def find_ffmpeg_exe(base_dir: Path) -> Optional[str]:
     """Locate portable FFmpeg inside PyInstaller MEIPASS bundle, app tools/, Documents tools/, or PATH."""
+    ff_name = "ffmpeg.exe" if os.name == "nt" else "ffmpeg"
     candidates: List[str] = []
     meipass = getattr(sys, "_MEIPASS", None)
     if meipass:
         mp = Path(meipass)
-        candidates.append(str(mp / "tools" / "ffmpeg.exe"))
-        candidates.append(str(mp / "ffmpeg.exe"))
+        candidates.append(str(mp / "tools" / ff_name))
+        candidates.append(str(mp / ff_name))
     docs = Path.home() / "Documents"
     candidates.extend(
         [
-            str(base_dir / "tools" / "ffmpeg.exe"),
-            str(base_dir / "ffmpeg.exe"),
-            str(docs / "CampusWeeklySports" / "tools" / "ffmpeg.exe"),
+            str(base_dir / "tools" / ff_name),
+            str(base_dir / ff_name),
+            str(docs / "CampusWeeklySports" / "tools" / ff_name),
             shutil.which("ffmpeg") or "",
         ]
     )
     for path in candidates:
         if path and os.path.isfile(path):
+            if os.name != "nt" and not os.access(path, os.X_OK):
+                try:
+                    os.chmod(path, 0o755)
+                except Exception:
+                    pass
             return path
     return None
 

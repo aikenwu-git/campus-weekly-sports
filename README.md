@@ -57,10 +57,14 @@
 
 前往右侧 **[📦 Releases（发布页）](https://github.com/aikenwu-git/campus-weekly-sports/releases/latest)** 下载对应版本：
 
-| 版本 | 适合人群 | 特点 |
+| 平台 / 版本 | 文件名 | 特点 |
 | :--- | :--- | :--- |
-| 🟢 **完整极速单文件版** (`CampusWeeklySports-*-win64-full-ffmpeg.exe`) | **绝大多数同学 / 校园机房与广播站（强烈推荐）** | **单文件直接内置原生便携 FFmpeg + 离线字体 + 专属图标**，无需解压、旁边无需带 `tools` 文件夹，放到桌面双击即可满速启用 **6 路并发 + 静帧零重编码拼接** 导出 1080p MP4 |
-| 🟡 **轻量便携单文件版** (`CampusWeeklySports-*-win64-portable-lite.exe`) | 追求小体积、侧重网页预览/全屏播报的用户 | 不内嵌 FFmpeg，单文件体积小巧，导出时自动使用浏览器内置 H.264 编码器（如本机已配置 FFmpeg 亦可自动识别） |
+| 🪟 **Windows 完整单文件版** | `CampusWeeklySports-*-win64-full-ffmpeg.exe` | **强烈推荐**：单文件内置原生便携 FFmpeg 与离线字体，放到桌面双击即可满速启用 **6 路并发 + 静帧零重编码拼接** 导出 1080p MP4 |
+| 🪟 **Windows 轻量单文件版** | `CampusWeeklySports-*-win64-portable-lite.exe` | 体积小巧，不含 FFmpeg，适合快速预览与全屏播报（导出默认走浏览器内置 H.264） |
+| 🪟 **Windows 完整压缩包版** | `CampusWeeklySports-*-win64-full.zip` | 解压即用，包含 EXE 与外置 `tools/ffmpeg.exe`（免单文件自解压，启动更快） |
+| 🍎 **macOS 完整 / 轻量版 (Apple Silicon)** | `CampusWeeklySports-*-macos-arm64-full.zip` / `lite.zip` | 解压得到原生 `CampusWeeklySports.app`，完整版内置静态 arm64 FFmpeg |
+| 🐧 **Linux 完整 / 轻量版 (x86_64)** | `CampusWeeklySports-*-linux-x86_64-full.tar.gz` / `.zip` / `lite.tar.gz` | 独立二进制可执行文件，完整版内置静态 FFmpeg |
+| 📦 **全平台源码绿色版** | `CampusWeeklySports-*-portable-source.zip` | 零 `pip` 依赖、含离线字体与脚本，适合 Python 3.9+ 二次定制 |
 
 > 💡 **贴心体验**：支持无黑框静默启动，关闭浏览器标签页后自动退出后台进程（渲染导出或选择目录期间自动保持运行不误退）；所有运行缓存与配置统一保存在系统 `文档\CampusWeeklySports` 目录中，绝不在 `.exe` 旁边生成杂乱文件。
 
