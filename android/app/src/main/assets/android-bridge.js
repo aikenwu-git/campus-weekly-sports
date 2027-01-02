@@ -45,13 +45,21 @@
     }
   };
 
+  function formatLocalDate() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
   // 2. Native Android Downloads/CampusWeeklySports JSON export
   window.exportJson = function () {
     if (typeof sportsData === "undefined" || !sportsData) {
       if (typeof showToast === "function") showToast("请先获取赛事数据");
       return;
     }
-    const fname = `sports_weekly_data_${new Date().toISOString().slice(0, 10)}.json`;
+    const fname = `sports_weekly_data_${formatLocalDate()}.json`;
     const res = window.AndroidBridge.saveJsonFile(fname, JSON.stringify(sportsData, null, 2));
     if (typeof showToast === "function") {
       showToast(res.startsWith("ERROR:") ? res.slice(6) : `已保存至 ${res}`);

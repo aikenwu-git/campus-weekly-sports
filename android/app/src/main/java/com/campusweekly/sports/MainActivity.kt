@@ -132,6 +132,10 @@ class MainActivity : AppCompatActivity() {
                         if (eb && eb.classList.contains('open')) { closeExportModal(); return 'closed'; }
                         var mb = document.getElementById('settingsBackdrop');
                         if (mb && mb.classList.contains('open')) { closeSettings(); return 'closed'; }
+                        if (typeof previewSequenceRunning !== 'undefined' && previewSequenceRunning) {
+                            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+                            return 'closed';
+                        }
                         return 'pass';
                     })()"""
                 ) { res ->

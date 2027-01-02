@@ -98,7 +98,7 @@ class LocalSportsServer(
                         })
                     }
                     method == "GET" && rawPath == "/api/health" ->
-                        sendJson(out, JSONObject().put("ok", true).put("version", "2.5.0-android"))
+                        sendJson(out, JSONObject().put("ok", true).put("version", "2.0.0-android"))
                     method == "GET" && rawPath == "/api/render/status" ->
                         sendJson(out, renderManagerProvider().getStatus().put("ok", true))
                     method == "POST" && (rawPath == "/api/heartbeat" || rawPath == "/api/bye") ->
@@ -189,7 +189,28 @@ class LocalSportsServer(
         sendJson(out, JSONObject().put("ok", true).put("data", data))
     }
 
+    private fun isValidProxyUrl(raw: String): Boolean {
+        if (raw.isEmpty()) return true
+        val lower = raw.lowercase()
+        val okScheme = lower.startsWith("http://") || lower.startsWith("https://") ||
+            lower.startsWith("socks5://") || lower.startsWith("socks5h://") || lower.startsWith("socks://")
+        if (!okScheme) return false
+        return try {
+            val uri = java.net.URI(raw)
+            !uri.host.isNullOrBlank()
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
     private fun handleSettings(out: OutputStream, body: JSONObject) {
+        if (body.has("proxy_url")) {
+            val rawProxy = body.optString("proxy_url").trim()
+            if (!isValidProxyUrl(rawProxy)) {
+                sendJson(out, JSONObject().put("ok", false).put("message", "代理地址格式无效，请使用 http:// 或 socks5:// 开头（例如 http://127.0.0.1:7890）"), 400)
+                return
+            }
+        }
         val settings = storage.loadSettings()
         for (k in listOf("proxy_url", "program_title", "top_n", "auto_interval", "bg_mode", "export_dir", "auto_fetch_on_open")) {
             if (body.has(k)) settings.put(k, body.get(k))

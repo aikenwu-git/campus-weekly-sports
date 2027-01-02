@@ -65,7 +65,7 @@ object SportsFetcher {
         if (dateStr.isNullOrBlank() || dateStr.length < 10) return false
         return try {
             val d = LocalDate.parse(dateStr.take(10), DATE_FMT)
-            ChronoUnit.DAYS.between(d, now.toLocalDate()) <= days
+            ChronoUnit.DAYS.between(d, now.toLocalDate()) in -1L..days.toLong()
         } catch (_: Throwable) {
             false
         }
@@ -207,9 +207,9 @@ object SportsFetcher {
             if (raceResults.length() > 0) {
                 val p3 = (0 until minOf(3, raceResults.length())).joinToString("、") { i ->
                     val x = raceResults.getJSONObject(i)
-                    "${i + 1}名${x.optString("driver_cn")}（${x.optString("team_cn")}）"
+                    "第${i + 1}名${x.optString("driver_cn")}（${x.optString("team_cn")}）"
                 }
-                allLines.add("F1 ${seasonUsed}赛季${lastRace.optString("race_cn")}完赛：前三名为第${p3}。")
+                allLines.add("F1 ${seasonUsed}赛季${lastRace.optString("race_cn")}完赛：前三名为${p3}。")
             }
             if (driverStandings.length() > 0) {
                 val t3 = (0 until minOf(3, driverStandings.length())).joinToString("、") { i ->
@@ -458,8 +458,8 @@ object SportsFetcher {
         val candDates = mutableListOf<String>()
         for (i in 0 until 42) {
             val dt = now.minusDays(i.toLong())
-            val dow = dt.dayOfWeek.value // 2=Tue, 3=Wed, 4=Thu
-            if (dow in 2..4) candDates.add(dt.format(COMPACT_FMT))
+            val dow = dt.dayOfWeek.value // 2=Tue, 3=Wed, 4=Thu, 6=Sat (Final)
+            if (dow in 2..4 || dow == 6) candDates.add(dt.format(COMPACT_FMT))
         }
         val pool = Executors.newFixedThreadPool(8)
         try {
@@ -787,6 +787,7 @@ object SportsFetcher {
     private fun vlrEtaWithinDays(eta: String, days: Int): Boolean {
         val s = eta.lowercase().trim()
         if (s.isEmpty() || "mo" in s || "y" in s) return false
+        if (!Regex("\\d+\\s*(?:w|d|h|m|s)").containsMatchIn(s)) return false
         val w = Regex("(\\d+)\\s*w").find(s)?.groupValues?.get(1)?.toIntOrNull() ?: 0
         val d = Regex("(\\d+)\\s*d").find(s)?.groupValues?.get(1)?.toIntOrNull() ?: 0
         return w * 7 + d <= days

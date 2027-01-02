@@ -28,6 +28,7 @@ body.android-fs .layout {
   max-width: 100vw !important;
 }
 body.android-fs .sidebar,
+body.android-fs .stage-toolbar,
 body.android-fs .stage-topbar,
 body.android-fs .stage-foot,
 body.android-fs .top-progress-rail {
@@ -103,6 +104,7 @@ body.android-fs #androidFsExitBtn {
     gap: 10px !important;
   }
 
+  body:not(.android-fs) .stage-toolbar,
   body:not(.android-fs) .stage-topbar {
     flex-wrap: wrap;
     gap: 8px;

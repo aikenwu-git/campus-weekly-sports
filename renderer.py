@@ -366,6 +366,19 @@ class _HeadlessWorker:
             "--disable-background-timer-throttling",
             "--disable-renderer-backgrounding",
             "--disable-backgrounding-occluded-windows",
+            "--disable-gpu-vsync",
+            "--disable-frame-rate-limit",
+            "--disable-crash-reporter",
+            "--noerrdialogs",
+            "--disable-extensions",
+            "--disable-sync",
+            "--disable-component-update",
+            "--disable-default-apps",
+            "--disable-background-networking",
+            "--metrics-recording-only",
+            "--disk-cache-size=1",
+            "--js-flags=--max-old-space-size=384",
+            "--disable-features=Translate,BackForwardCache,MediaRouter,OptimizationHints,CalculateNativeWinOcclusion",
             "--no-first-run",
             "--no-default-browser-check",
         ]
@@ -420,17 +433,24 @@ class _HeadlessWorker:
 
     def close(self) -> None:
         if self.cdp is not None:
+            try:
+                self.cdp.call("Browser.close")
+            except Exception:
+                pass
             self.cdp.close()
             self.cdp = None
         if self.proc is not None:
             try:
-                self.proc.terminate()
-                self.proc.wait(timeout=3)
+                self.proc.wait(timeout=2.5)
             except Exception:
                 try:
-                    self.proc.kill()
+                    self.proc.terminate()
+                    self.proc.wait(timeout=2)
                 except Exception:
-                    pass
+                    try:
+                        self.proc.kill()
+                    except Exception:
+                        pass
             self.proc = None
         shutil.rmtree(self.tmp_profile, ignore_errors=True)
 
@@ -643,18 +663,15 @@ class RenderManager:
 
             if use_ffmpeg and ffmpeg_exe:
                 # =====================================================================
-                # HYBRID ORIGINAL-3D + ZERO-SCREENSHOT FFMPEG CASCADE ENGINE
-                # - Cross-sport 3D stingers: captured in parallel (6 workers) directly
-                #   from the real 3D CSS monolith stinger (100% original luxury look!)
-                # - Same-sport / same-slide: zero screenshots! FFmpeg native 10-row
-                #   staggered wave cascade (header locked on same-slide)
-                # - Outro fade-to-black: zero screenshots! FFmpeg native fade=t=out
-                # - Static holds (85%+ of video): 1 keyframe -> 1s GOP lossless -c copy!
+                # TRUE NATIVE-FPS 100% WYSIWYG ENGINE
+                # - ALL animated segments (stinger, same_sport, same_slide, intro_exit,
+                #   entrance) captured directly from DOM at TRUE NATIVE fps (no 30fps cap!)
+                # - Static holds (intro_hold, hold, outro_black): 1 PNG -> 1s GOP -c copy
+                # - Outro fade-to-black: FFmpeg native fade=t=out at true native fps
                 # =====================================================================
-                # Capture tasks: (tid, kind, cache_key_or_seg_idx, seek_ms, label)
                 key_tasks: List[Tuple[str, int, float, str]] = []
                 planned_keys: set[str] = set()
-                stinger_tasks: List[Tuple[int, int, float, str]] = []  # (tid, seg_idx, t_ms, label)
+                anim_tasks: List[Tuple[int, int, int, float, str]] = []  # (tid, seg_idx, fi, t_ms, label)
 
                 for seg_idx, seg in enumerate(segments):
                     seg_type = seg["type"]
@@ -668,23 +685,19 @@ class RenderManager:
                         if k not in planned_keys:
                             planned_keys.add(k)
                             key_tasks.append((k, seg_idx, float(seg["durationMs"]), lbl))
-                    elif seg_type == "stinger":
-                        # Capture active 3D stinger motion at up to 30Hz (2x fewer Edge captures at 60fps,
-                        # smooth 60fps output via FFmpeg) while all static holds remain native 1920x1080!
-                        st_fps = min(fps, 30)
-                        st_step_ms = 1000.0 / float(st_fps)
-                        st_count = max(1, int(round(float(seg["durationMs"]) / st_step_ms)))
-                        for fi in range(st_count):
-                            stinger_tasks.append((len(stinger_tasks), seg_idx, round(fi * st_step_ms, 3), lbl))
+                    elif seg_type in ("stinger", "same_sport", "same_slide", "intro_exit", "entrance"):
+                        seg_f = max(1, int(seg["frames"]))
+                        for fi in range(seg_f):
+                            anim_tasks.append((len(anim_tasks), seg_idx, fi, round(fi * frame_ms, 3), lbl))
 
                 codec_name, codec_args, codec_label = probe_best_h264_encoder(ffmpeg_exe)
 
                 cpu_cnt = os.cpu_count() or 4
-                total_cap_work = len(key_tasks) + len(stinger_tasks)
+                total_cap_work = len(key_tasks) + len(anim_tasks)
                 if total_cap_work >= 120:
-                    desired_workers = min(6, max(2, (cpu_cnt + 2) // 3))
+                    desired_workers = min(4, max(2, (cpu_cnt + 3) // 4))
                 elif total_cap_work >= 20:
-                    desired_workers = min(4, max(2, cpu_cnt // 4))
+                    desired_workers = min(3, max(2, cpu_cnt // 4))
                 else:
                     desired_workers = 1
 
@@ -692,7 +705,7 @@ class RenderManager:
                     self._update(
                         total_frames=total_frames,
                         percent=3,
-                        label=f"正在启动 {desired_workers} 路并发采集原版 3D 金属转场与关键画板…",
+                        label=f"正在启动 {desired_workers} 路并发真 {fps}fps 原画动效采集引擎…",
                         elapsed_sec=round(time.perf_counter() - t_start, 1),
                     )
                     extra_workers = [_HeadlessWorker(browser_exe, target_url, disable_gpu=True) for _ in range(desired_workers - 1)]
@@ -710,7 +723,7 @@ class RenderManager:
                     self._update(
                         total_frames=total_frames,
                         percent=3,
-                        label=f"正在采集原版 3D 转场与关键画板…",
+                        label=f"正在采集真 {fps}fps 原画动效与关键画板…",
                         elapsed_sec=round(time.perf_counter() - t_start, 1),
                     )
 
@@ -718,23 +731,34 @@ class RenderManager:
                 try:
                     n_w = len(workers)
                     key_files: Dict[str, Path] = {}
-                    stinger_captured: List[Optional[Tuple[bytes, str, int]]] = [None] * len(stinger_tasks)
+                    anim_captured: List[Optional[Tuple[bytes, str, int]]] = [None] * len(anim_tasks)
                     worker_error: List[BaseException] = []
 
-                    # Combined work-stealing queue: keyframes (PNG) + stinger chunks (JPEG q=90)
                     work_items: List[Tuple[str, Any]] = [("key", kt) for kt in key_tasks]
-                    chunk_sz = 6
-                    for i in range(0, len(stinger_tasks), chunk_sz):
-                        work_items.append(("stinger_batch", stinger_tasks[i : i + chunk_sz]))
+                    chunk_sz = 12
+                    for i in range(0, len(anim_tasks), chunk_sz):
+                        work_items.append(("anim_batch", anim_tasks[i : i + chunk_sz]))
 
                     w_idx = 0
                     done_caps = 0
                     w_lock = threading.Lock()
-                    shot_png = {"format": "png"}
-                    shot_jpg = {"format": "jpeg", "quality": 90, "optimizeForSpeed": True}
+                    shot_key = {"format": "jpeg", "quality": 94, "optimizeForSpeed": True}
+                    shot_jpg = {"format": "jpeg", "quality": 94, "optimizeForSpeed": True}
 
-                    # Strictly keep ALL captures at uniform native 1920x1080 (dpr=1.5) so stinger -> hold
-                    # has 0.0000 pixel stretch/shift!
+                    def _capture_retry(cdp: _CDPClient, params: Dict[str, Any]) -> Dict[str, Any]:
+                        last_exc: Optional[BaseException] = None
+                        for att in range(4):
+                            try:
+                                return cdp.call("Page.captureScreenshot", params)
+                            except BaseException as exc:
+                                last_exc = exc
+                                if att < 3 and "Unable to capture screenshot" in str(exc):
+                                    time.sleep(0.08 * (att + 1))
+                                    continue
+                                raise
+                        assert last_exc is not None
+                        raise last_exc
+
                     def _cap_worker(w: _HeadlessWorker) -> None:
                         nonlocal w_idx, done_caps
                         assert w.cdp is not None
@@ -747,39 +771,37 @@ class RenderManager:
                             if kind == "key":
                                 ckey, sidx, seek_ms, lbl = payload
                                 w.cdp.eval_js(f"window.__exportApi.seekSegment({sidx}, {seek_ms})")
-                                shot = w.cdp.call("Page.captureScreenshot", shot_png)
-                                img_path = frames_dir / f"key_{ckey}.png"
+                                shot = _capture_retry(w.cdp, shot_key)
+                                img_path = frames_dir / f"key_{ckey}.jpg"
                                 img_path.write_bytes(base64.b64decode(shot["data"]))
                                 with w_lock:
                                     key_files[ckey] = img_path
                                     done_caps += 1
                                     cur = done_caps
-                                pct = 3 + int(cur * 52 / max(1, total_cap_work))
+                                pct = 3 + int(cur * 62 / max(1, total_cap_work))
                                 self._update(
-                                    percent=min(55, pct),
+                                    percent=min(65, pct),
                                     label=f"正在 {n_w} 路并发采集关键画板：{lbl}",
                                     elapsed_sec=round(time.perf_counter() - t_start, 1),
                                 )
                             else:
-                                for tid, sidx, t_ms, lbl in payload:
+                                for tid, sidx, fi, t_ms, lbl in payload:
                                     if self._cancel_event.is_set() or worker_error:
                                         return
                                     w.cdp.eval_js(f"window.__exportApi.seekSegment({sidx}, {t_ms})")
-                                    shot = w.cdp.call("Page.captureScreenshot", shot_jpg)
+                                    shot = _capture_retry(w.cdp, shot_jpg)
                                     img_bytes = base64.b64decode(shot["data"])
-                                    digest = hashlib.sha1(img_bytes).digest()
-                                    fname = f"st_{tid:06d}.jpg"
+                                    fname = f"s{sidx:03d}_{fi:06d}.jpg"
                                     (frames_dir / fname).write_bytes(img_bytes)
-                                    stinger_captured[tid] = (digest, fname, sidx)
                                     with w_lock:
                                         done_caps += 1
                                         cur = done_caps
-                                    if tid % 4 == 0 or cur >= total_cap_work:
-                                        pct = 3 + int(cur * 52 / max(1, total_cap_work))
+                                    if tid % 6 == 0 or cur >= total_cap_work:
+                                        pct = 3 + int(cur * 62 / max(1, total_cap_work))
                                         self._update(
                                             rendered_frames=int(total_frames * cur / max(1, total_cap_work) * 0.5),
-                                            percent=min(55, pct),
-                                            label=f"正在 {n_w} 路并发渲染原版 3D 转场：{lbl}",
+                                            percent=min(65, pct),
+                                            label=f"正在 {n_w} 路并发渲染真 {fps}fps 原画动效：{lbl}",
                                             elapsed_sec=round(time.perf_counter() - t_start, 1),
                                         )
 
@@ -795,31 +817,16 @@ class RenderManager:
                     if worker_error:
                         raise worker_error[0]
 
-                    # Close headless Edge workers immediately to give 100% CPU/GPU to parallel FFmpeg!
                     for w in workers:
                         w.close()
                     workers.clear()
 
-                    # Group deduplicated stinger frames per segment
-                    stinger_per_seg: Dict[int, List[List[Any]]] = {}
-                    unique_stinger_frames = 0
-                    for item in stinger_captured:
-                        if item is None:
-                            continue
-                        digest, fname, sidx = item
-                        bucket = stinger_per_seg.setdefault(sidx, [])
-                        if bucket and bucket[-1][2] == digest:
-                            bucket[-1][1] += 1
-                        else:
-                            bucket.append([fname, 1, digest])
-                            unique_stinger_frames += 1
-
-                    unique_captured = len(key_tasks) + unique_stinger_frames
+                    unique_captured = len(key_tasks) + len(anim_tasks)
                     skipped_frames = max(0, total_frames - unique_captured)
                     self._update(
                         status="muxing",
-                        percent=58,
-                        label=f"已跳过 {skipped_frames} 重复帧，正在多核并行合成逐行入场与 3D 转场…",
+                        percent=68,
+                        label=f"静态停留已跳过 {skipped_frames} 重复帧，正在多核并行编码真 {fps}fps 视频…",
                         elapsed_sec=round(time.perf_counter() - t_start, 1),
                     )
 
@@ -885,34 +892,11 @@ class RenderManager:
                             clip_specs.append(("outro_fade", {"img": src_img, "frames": seg_frames, "dur": dur_sec}, cf))
                             seg_concat_refs[sidx].append(cf.name)
 
-                        elif stype == "intro_exit":
-                            f_img = key_files.get("intro") or _img_for_slide(seg["toSlide"], seg["toPage"])
-                            t_img = _img_for_slide(seg["toSlide"], seg["toPage"])
-                            ci = frames_dir / f"clip_s{sidx}_introexit.mp4"
-                            clip_specs.append(("xfade", {"a": f_img, "b": t_img, "frames": seg_frames, "dur": dur_sec, "trans": "fade", "tdur": min(0.75, dur_sec * 0.6), "off": 0.12}, ci))
-                            seg_concat_refs[sidx].append(ci.name)
-
-                        elif stype in ("same_slide", "same_sport"):
-                            f_img = _img_for_slide(seg["fromSlide"], seg["fromPage"])
-                            t_img = _img_for_slide(seg["toSlide"], seg["toPage"])
-                            cs = frames_dir / f"clip_s{sidx}_{stype}.mp4"
-                            clip_specs.append(("row_cascade", {"a": f_img, "b": t_img, "frames": seg_frames, "dur": dur_sec, "lock_header": stype == "same_slide"}, cs))
-                            seg_concat_refs[sidx].append(cs.name)
-
-                        elif stype == "stinger":
-                            entries = stinger_per_seg.get(sidx) or []
-                            if entries:
-                                st_fps = min(fps, 30)
-                                pl_lines: List[str] = []
-                                for fname, rep, _ in entries:
-                                    pl_lines.append(f"file '{fname}'")
-                                    pl_lines.append(f"duration {rep / float(st_fps):.9f}")
-                                pl_lines.append(f"file '{entries[-1][0]}'")
-                                pl_path = frames_dir / f"pl_st_{sidx}.txt"
-                                pl_path.write_text("\n".join(pl_lines) + "\n", encoding="utf-8")
-                                cst = frames_dir / f"clip_s{sidx}_stinger.mp4"
-                                clip_specs.append(("playlist", {"pl": pl_path, "frames": seg_frames, "dur": dur_sec}, cst))
-                                seg_concat_refs[sidx].append(cst.name)
+                        elif stype in ("stinger", "same_sport", "same_slide", "intro_exit", "entrance"):
+                            pattern = frames_dir / f"s{sidx:03d}_%06d.jpg"
+                            canim = frames_dir / f"clip_s{sidx}_{stype}.mp4"
+                            clip_specs.append(("imageseq", {"pattern": pattern, "frames": seg_frames, "dur": dur_sec}, canim))
+                            seg_concat_refs[sidx].append(canim.name)
 
                         else:
                             t_img = _img_for_slide(seg["toSlide"], seg["toPage"])
@@ -931,11 +915,11 @@ class RenderManager:
                         dur = float(p["dur"])
                         pad_dur = dur + 0.15
 
-                        if kind == "playlist":
+                        if kind == "imageseq":
                             cmd = [
                                 ffmpeg_exe, "-y", "-hide_banner", "-loglevel", "error",
-                                "-f", "concat", "-safe", "0", "-i", str(p["pl"]),
-                                "-vf", f"scale={WIDTH}:{HEIGHT}:in_range=full:out_range=tv:flags=fast_bilinear,format=yuv420p,fps={fps}",
+                                "-framerate", str(fps), "-start_number", "0", "-i", str(p["pattern"]),
+                                "-vf", f"scale={WIDTH}:{HEIGHT}:in_range=full:out_range=tv:flags=fast_bilinear,format=yuv420p",
                                 "-frames:v", str(fcnt), *enc_args, *common_out_args, str(out_clip),
                             ]
                         elif kind == "static":

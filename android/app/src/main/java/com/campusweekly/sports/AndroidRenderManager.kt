@@ -459,6 +459,10 @@ class AndroidRenderManager(
                         val toBmp = getSlideBmp(seg.optInt("toSlide"), seg.optInt("toPage"))
                         encoder.encodeTransition(HardwareMp4Encoder.MODE_INTRO_EXIT, fromBmp, toBmp, null, segFrames)
                     }
+                    "entrance" -> {
+                        val toBmp = getSlideBmp(seg.optInt("toSlide"), seg.optInt("toPage"))
+                        encoder.encodeTransition(HardwareMp4Encoder.MODE_INTRO_EXIT, fallbackBlack, toBmp, null, segFrames)
+                    }
                     "same_slide" -> {
                         val fromBmp = getSlideBmp(seg.optInt("fromSlide"), seg.optInt("fromPage"))
                         val toBmp = getSlideBmp(seg.optInt("toSlide"), seg.optInt("toPage"))

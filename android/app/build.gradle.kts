@@ -18,8 +18,8 @@ android {
         applicationId = "com.campusweekly.sports"
         minSdk = 26
         targetSdk = 35
-        versionCode = 124
-        versionName = "1.2.4"
+        versionCode = 200
+        versionName = "2.0.0"
     }
 
     buildTypes {

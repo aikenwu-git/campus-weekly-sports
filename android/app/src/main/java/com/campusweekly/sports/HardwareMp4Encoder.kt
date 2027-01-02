@@ -374,30 +374,31 @@ class HardwareMp4Encoder(
                     return;
                 }
                 if (uMode == 1) {
-                    gl_FragColor = vec4(sampleStaggeredBoard(uv, uProg, true, true), 1.0);
+                    gl_FragColor = vec4(sampleStaggeredBoard(uv, clamp(uProg / 0.58, 0.0, 1.0), true, true), 1.0);
                     return;
                 }
                 if (uMode == 2) {
-                    gl_FragColor = vec4(sampleStaggeredBoard(uv, uProg, false, true), 1.0);
+                    gl_FragColor = vec4(sampleStaggeredBoard(uv, clamp(uProg / 0.58, 0.0, 1.0), false, true), 1.0);
                     return;
                 }
                 if (uMode == 4) {
-                    if (uProg < 0.30) {
-                        float k = easeInOutQuart(uProg / 0.30);
+                    float ip = clamp(uProg / 0.65, 0.0, 1.0);
+                    if (ip < 0.30) {
+                        float k = easeInOutQuart(ip / 0.30);
                         vec2 ua = (uv - 0.5) / (1.0 + 0.045 * k) + 0.5;
                         vec3 cA = texture2D(uTexA, clamp(ua, 0.0, 1.0)).rgb;
                         gl_FragColor = vec4(mix(cA, vec3(0.028, 0.038, 0.068), k), 1.0);
                     } else {
-                        float k = (uProg - 0.30) / 0.70;
+                        float k = (ip - 0.30) / 0.70;
                         gl_FragColor = vec4(sampleStaggeredBoard(uv, k, false, false), 1.0);
                     }
                     return;
                 }
 
                 // =====================================================================
-                // MODE 3: AUTHENTIC 5-LAYER 3D METALLIC STINGER (0.0 -> 1.0 over 2.5s)
+                // MODE 3: AUTHENTIC 5-LAYER 3D METALLIC STINGER (2.5s doors + clean settle)
                 // =====================================================================
-                float p = uProg;
+                float p = clamp(uProg / 0.72, 0.0, 1.0);
 
                 // 1. Background stage with depth push (scale 1.0 -> 0.955 -> 1.0)
                 float stageScale = 1.0;

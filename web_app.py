@@ -50,7 +50,7 @@ RESOURCE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 WEB_DIR = RESOURCE_DIR / "web"
 BASE_DIR = _resolve_data_dir(APP_DIR)
 
-_SERVER_VERSION = "2.4.0"
+_SERVER_VERSION = "2.0.0-py"
 _SERVER_URL = "http://127.0.0.1:8766"
 _INIT_SETTINGS = load_settings(BASE_DIR)
 _RENDER_MANAGER = RenderManager(
@@ -444,6 +444,17 @@ class SportsWorkbenchHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/settings":
+            if "proxy_url" in body:
+                raw_proxy = str(body.get("proxy_url") or "").strip()
+                if raw_proxy:
+                    parsed_p = urllib.parse.urlparse(raw_proxy)
+                    if parsed_p.scheme.lower() not in ("http", "https", "socks5", "socks5h", "socks") or not parsed_p.hostname:
+                        _json_response(
+                            self,
+                            {"ok": False, "message": "代理地址格式无效，请使用 http:// 或 socks5:// 开头（例如 http://127.0.0.1:7890）"},
+                            400,
+                        )
+                        return
             settings = load_settings(BASE_DIR)
             for key in ("proxy_url", "program_title", "top_n", "auto_interval", "bg_mode", "export_dir", "auto_fetch_on_open"):
                 if key in body:

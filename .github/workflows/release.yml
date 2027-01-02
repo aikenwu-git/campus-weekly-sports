@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v1.2.4)"
+        description: "Release tag (e.g. v2.0.0)"
         required: true
-        default: "v1.2.4"
+        default: "v2.0.0"
 
 permissions:
   contents: write
@@ -21,63 +21,51 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-
-      - name: Install PyInstaller
-        run: python -m pip install --upgrade pip pyinstaller
+      - name: Set up Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
 
       - name: Download portable Windows FFmpeg
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path tools_dl | Out-Null
-          $gzPath = "tools_dl/ffmpeg-win32-x64.gz"
+          New-Item -ItemType Directory -Force -Path tools | Out-Null
+          $gzPath = "tools/ffmpeg-win32-x64.gz"
           Invoke-WebRequest -Uri "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-win32-x64.gz" -OutFile $gzPath -UseBasicParsing
           $inStream = [System.IO.File]::OpenRead((Resolve-Path $gzPath))
           $gzStream = New-Object System.IO.Compression.GZipStream($inStream, [System.IO.Compression.CompressionMode]::Decompress)
-          $outStream = [System.IO.File]::Create((Join-Path (Get-Location) "tools_dl/ffmpeg.exe"))
+          $outStream = [System.IO.File]::Create((Join-Path (Get-Location) "tools/ffmpeg.exe"))
           $gzStream.CopyTo($outStream)
           $outStream.Close(); $gzStream.Close(); $inStream.Close()
-          if ((Get-Item "tools_dl/ffmpeg.exe").Length -lt 10000000) { throw "Invalid Windows ffmpeg.exe" }
+          Remove-Item $gzPath -Force
+          if ((Get-Item "tools/ffmpeg.exe").Length -lt 10000000) { throw "Invalid Windows ffmpeg.exe" }
 
-      - name: Build Full Single-File EXE (with embedded native FFmpeg)
+      - name: Build Native Rust Windows Lite & Full-FFmpeg EXEs
         shell: pwsh
         run: |
-          pyinstaller --noconfirm --clean --onefile --noconsole `
-            --name "CampusWeeklySports-full" `
-            --icon "assets/app.ico" `
-            --add-data "web;web" `
-            --add-binary "tools_dl/ffmpeg.exe;tools" `
-            web_app.py
+          Push-Location desktop-rust
+          cargo test --quiet
+          cargo build --release
+          Copy-Item "target/release/campus-weekly-sports.exe" "../CampusWeeklySports-lite.exe" -Force
+          cargo build --release --features embed-ffmpeg
+          Copy-Item "target/release/campus-weekly-sports.exe" "../CampusWeeklySports-full.exe" -Force
+          Pop-Location
 
-      - name: Build Portable Lite Single-File EXE (no embedded FFmpeg)
-        shell: pwsh
-        run: |
-          pyinstaller --noconfirm --clean --onefile --noconsole `
-            --name "CampusWeeklySports-lite" `
-            --icon "assets/app.ico" `
-            --add-data "web;web" `
-            web_app.py
-
-      - name: Package Windows EXEs, Full ZIP & Portable Source ZIP
+      - name: Package Windows Rust EXEs, Full ZIP & Portable Source ZIP
         shell: pwsh
         run: |
           $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "${{ inputs.tag }}" }
           New-Item -ItemType Directory -Force -Path release_assets | Out-Null
 
-          # 1. Windows Full Single-File EXE (embedded FFmpeg)
-          Copy-Item "dist/CampusWeeklySports-full.exe" "release_assets/CampusWeeklySports-$tag-win64-full-ffmpeg.exe"
+          # 1. Windows Full Single-File Rust EXE (embedded portable FFmpeg -> auto-extracts once to Documents)
+          Copy-Item "CampusWeeklySports-full.exe" "release_assets/CampusWeeklySports-$tag-win64-full-ffmpeg.exe"
 
-          # 2. Windows Portable Lite Single-File EXE
-          Copy-Item "dist/CampusWeeklySports-lite.exe" "release_assets/CampusWeeklySports-$tag-win64-portable-lite.exe"
+          # 2. Windows Portable Lite Single-File Rust EXE
+          Copy-Item "CampusWeeklySports-lite.exe" "release_assets/CampusWeeklySports-$tag-win64-portable-lite.exe"
 
-          # 3. Windows Full ZIP (EXE + external tools/ffmpeg.exe + docs)
+          # 3. Windows Full ZIP (Rust EXE + external tools/ffmpeg.exe + docs)
           $fullDir = "release_assets/win_full_pkg"
           New-Item -ItemType Directory -Force -Path "$fullDir/tools" | Out-Null
-          Copy-Item "dist/CampusWeeklySports-lite.exe" "$fullDir/CampusWeeklySports.exe"
-          Copy-Item "tools_dl/ffmpeg.exe" "$fullDir/tools/ffmpeg.exe"
+          Copy-Item "CampusWeeklySports-lite.exe" "$fullDir/CampusWeeklySports.exe"
+          Copy-Item "tools/ffmpeg.exe" "$fullDir/tools/ffmpeg.exe"
           Copy-Item "README.md", "LICENSE" "$fullDir/"
           Compress-Archive -Path "$fullDir/*" -DestinationPath "release_assets/CampusWeeklySports-$tag-win64-full.zip" -Force
 
@@ -106,48 +94,41 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
+      - name: Install Linux GTK / WebKit2GTK / OpenSSL build libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libwebkit2gtk-4.1-dev libgtk-3-dev libdbus-1-dev libssl-dev pkg-config
 
-      - name: Install PyInstaller
-        run: python -m pip install --upgrade pip pyinstaller
+      - name: Set up Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
 
       - name: Download static Linux x86_64 FFmpeg
         run: |
-          mkdir -p tools_dl
-          curl -fSL "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-linux-x64.gz" | gunzip > tools_dl/ffmpeg
-          chmod +x tools_dl/ffmpeg
-          ./tools_dl/ffmpeg -version | head -n 1
+          mkdir -p tools
+          curl -fSL "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-linux-x64.gz" | gunzip > tools/ffmpeg
+          chmod +x tools/ffmpeg
+          ./tools/ffmpeg -version | head -n 1
 
-      - name: Build Linux Full & Lite Binaries
+      - name: Build Native Rust Linux Full & Lite Binaries
         run: |
           TAG="${GITHUB_REF_NAME}"
           if [ "${GITHUB_REF_TYPE}" != "tag" ]; then TAG="${{ inputs.tag }}"; fi
           mkdir -p release_assets/linux_full release_assets/linux_lite
 
-          # 1. Full binary (embedded static FFmpeg)
-          pyinstaller --noconfirm --clean --onefile \
-            --name "CampusWeeklySports" \
-            --add-data "web:web" \
-            --add-binary "tools_dl/ffmpeg:tools" \
-            web_app.py
-          cp dist/CampusWeeklySports release_assets/linux_full/CampusWeeklySports
+          # 1. Lite binary (compact, no embedded FFmpeg)
+          (cd desktop-rust && cargo test --quiet && cargo build --release)
+          cp desktop-rust/target/release/campus-weekly-sports release_assets/linux_lite/CampusWeeklySports
+          chmod +x release_assets/linux_lite/CampusWeeklySports
+          cp README.md LICENSE release_assets/linux_lite/
+          tar -czf "release_assets/CampusWeeklySports-${TAG}-linux-x86_64-lite.tar.gz" -C release_assets/linux_lite .
+
+          # 2. Full binary (embedded static FFmpeg -> auto-extracts once to Documents)
+          (cd desktop-rust && cargo build --release --features embed-ffmpeg)
+          cp desktop-rust/target/release/campus-weekly-sports release_assets/linux_full/CampusWeeklySports
           chmod +x release_assets/linux_full/CampusWeeklySports
           cp README.md LICENSE release_assets/linux_full/
           tar -czf "release_assets/CampusWeeklySports-${TAG}-linux-x86_64-full.tar.gz" -C release_assets/linux_full .
           (cd release_assets/linux_full && zip -qr "../CampusWeeklySports-${TAG}-linux-x86_64-full.zip" .)
-
-          # 2. Lite binary (compact, no FFmpeg)
-          pyinstaller --noconfirm --clean --onefile \
-            --name "CampusWeeklySports" \
-            --add-data "web:web" \
-            web_app.py
-          cp dist/CampusWeeklySports release_assets/linux_lite/CampusWeeklySports
-          chmod +x release_assets/linux_lite/CampusWeeklySports
-          cp README.md LICENSE release_assets/linux_lite/
-          tar -czf "release_assets/CampusWeeklySports-${TAG}-linux-x86_64-lite.tar.gz" -C release_assets/linux_lite .
 
       - name: Upload Linux Artifacts
         uses: actions/upload-artifact@v7
@@ -247,24 +228,24 @@ jobs:
           changelog = f"## 🚀 本次更新内容（{tag}）\n" + "\n".join(bullets)
           template = textwrap.dedent("""
           ## 🌟 核心亮点
+          - 🦀 **全新 Rust 原生独立桌面引擎**：Windows / Linux 全面重构为 Rust 原生桌面应用，**零黑框、零外部 DLL 依赖、独立原生应用窗口**，智能内存余量调度 + 专属渲染子进程清理，彻底告别弹窗与残留
+          - 🎬 **原生真 60fps · 100% 预览与导出所见即所得**：彻底消除帧率抖动与接缝闪帧，实拍 3D 金属闸门转场 + 延迟滑行扫光进度条 + 弹性卡片入场，配合静帧零重编码拼接极速输出标准 `1920×1080` H.264 MP4
           - 🏆 **6 大常规赛事 + 2 大国际大赛预留**：F1、NBA、欧冠、英超、英雄联盟、无畏契约（VCT），底部预留 **奥运会/冬奥会** 与 **FIFA 世界杯** 专题位
           - 🔤 **四层广播级开源离线字体**：内置得意黑（标题）+ 思源黑体 Regular/Bold + Chakra Petch（数字）
-          - 🎬 **完整片头片尾 + 2.5s 3D 金属转场**：3 秒「校园体育新闻」片头停顿 + 3D 金属闸门转场 + 结尾 1.6 秒缓慢黑场，全接缝零闪帧
-          - ⚡ **6 路并发 + 静帧零重编码拼接**：跳过 85%+ 重复静帧，极速输出标准 `1920×1080` H.264 MP4
 
-          ## 📦 下载说明（Windows / Android / Linux / 跨平台源码版）
+          ## 📦 下载说明（Windows / Android / Linux / macOS 通用版）
 
           | 平台 | 文件名 | 版本说明 |
           | :--- | :--- | :--- |
-          | 🪟 **Windows 完整单文件版** | `CampusWeeklySports-*-win64-full-ffmpeg.exe` | **强烈推荐**：单文件内置原生便携 FFmpeg，放到桌面双击即可满速启用 **6 路并发 + 原版 3D 转场 + 逐行级联** 渲染 1080p MP4 |
-          | 🪟 **Windows 轻量单文件版** | `CampusWeeklySports-*-win64-portable-lite.exe` | 体积小巧，不含 FFmpeg，适合快速预览/大屏播报（导出默认使用浏览器内置 H.264） |
-          | 🪟 **Windows 完整压缩包版** | `CampusWeeklySports-*-win64-full.zip` | 解压即用，包含 EXE 与外置 `tools/ffmpeg.exe`（启动更快，无需单文件自解压） |
+          | 🪟 **Windows 完整单文件版 (Rust)** | `CampusWeeklySports-*-win64-full-ffmpeg.exe` | **强烈推荐**：原生 Rust 单文件内嵌便携 FFmpeg（首次自动解压至文档目录，不弄脏桌面），双击即享满速真 60fps 1080p MP4 导出 |
+          | 🪟 **Windows 轻量单文件版 (Rust)** | `CampusWeeklySports-*-win64-portable-lite.exe` | 约 22 MB 精简原生桌面版，不含 FFmpeg，适合快速预览/大屏播报（导出可走内置 H.264 或自动识别系统 FFmpeg） |
+          | 🪟 **Windows 完整压缩包版 (Rust)** | `CampusWeeklySports-*-win64-full.zip` | 解压即用，含 Rust 原生 EXE 与外置 `tools/ffmpeg.exe` |
           | 🤖 **Android 手机版 (APK)** | `CampusWeeklySports-*-android.apk` | **安卓 8.0+ 原生客户端**：内置 OpenGL GPU 五层 3D 转场 + MediaCodec 硬件加速，~30 秒极速导出 1080p60 MP4 直存相册 |
-          | 🐧 **Linux 完整版 (x86_64)** | `CampusWeeklySports-*-linux-x86_64-full.tar.gz` / `.zip` | 内置静态 FFmpeg，解压直接运行 `./CampusWeeklySports` |
-          | 🐧 **Linux 轻量版 (x86_64)** | `CampusWeeklySports-*-linux-x86_64-lite.tar.gz` | 轻量单文件二进制版本 |
-          | 📦 **全平台源码绿色版** | `CampusWeeklySports-*-portable-source.zip` | 零 `pip` 依赖、含离线字体与脚本，支持 Windows / macOS（双击 `.command`）/ Linux |
+          | 🐧 **Linux 完整版 (Rust x86_64)** | `CampusWeeklySports-*-linux-x86_64-full.tar.gz` / `.zip` | 原生 Rust + WebKitGTK 桌面版，内置静态 FFmpeg |
+          | 🐧 **Linux 轻量版 (Rust x86_64)** | `CampusWeeklySports-*-linux-x86_64-lite.tar.gz` | 原生 Rust 精简桌面版 |
+          | 📦 **全平台源码绿色版 (macOS 可用)** | `CampusWeeklySports-*-portable-source.zip` | 零 `pip` 依赖、含离线字体与脚本，支持 macOS（双击 `.command`）/ Windows / Linux |
 
-          > 💡 **纯净运行**：所有运行缓存与配置统一存放在系统 **`文档/CampusWeeklySports`** 目录，不会在程序旁边生成任何杂乱文件；视频默认导出至系统「下载」目录。
+          > 💡 **纯净运行**：所有缓存与配置统一存放在系统 **`文档/CampusWeeklySports`** 目录，不会在程序旁边生成任何杂乱文件；视频默认导出至系统「下载」目录。
           """).strip()
           Path("release_body.md").write_text(f"{template}\n\n{changelog}\n", encoding="utf-8")
           PY

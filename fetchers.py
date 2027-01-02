@@ -69,7 +69,8 @@ def _is_within_days(date_str: str, days: int, now: datetime) -> bool:
         return False
     try:
         dt = datetime.strptime(date_str[:10], "%Y-%m-%d").replace(tzinfo=LOCAL_TZ)
-        return (now.date() - dt.date()).days <= days
+        delta = (now.date() - dt.date()).days
+        return -1 <= delta <= days
     except ValueError:
         return False
 
@@ -205,10 +206,10 @@ def fetch_f1_data(days: int = 7, proxy_url: str = "") -> Tuple[Dict[str, Any], D
         if last_race["results"]:
             p = last_race["results"][:3]
             podium_txt = "、".join(
-                f"{idx}名{x['driver_cn']}（{x['team_cn']}）" for idx, x in enumerate(p, 1)
+                f"第{idx}名{x['driver_cn']}（{x['team_cn']}）" for idx, x in enumerate(p, 1)
             )
             broadcast_lines.append(
-                f"F1 {last_race['season']}赛季{last_race['race_cn']}完赛：前三名为第{podium_txt}。"
+                f"F1 {last_race['season']}赛季{last_race['race_cn']}完赛：前三名为{podium_txt}。"
             )
         if driver_standings:
             top3 = "、".join(
@@ -459,11 +460,11 @@ def fetch_ucl_data(days: int = 7, proxy_url: str = "") -> Tuple[Dict[str, Any], 
     t0 = time.perf_counter()
     now = datetime.now(tz=LOCAL_TZ)
 
-    # UCL games are played on Tue/Wed (weekday 1, 2) and occasionally Thu (3); scan last 42 days
+    # UCL games are played on Tue/Wed (weekday 1, 2), Thu (3), and Sat Final (5); scan last 42 days
     candidate_dates: List[str] = []
     for i in range(42):
         dt = now - timedelta(days=i)
-        if dt.weekday() in (1, 2, 3):
+        if dt.weekday() in (1, 2, 3, 5):
             candidate_dates.append(dt.strftime("%Y%m%d"))
 
     matches: List[Dict[str, Any]] = []
@@ -694,8 +695,12 @@ def fetch_lol_data(days: int = 7, proxy_url: str = "") -> Tuple[Dict[str, Any], 
             )
         rosters.sort(key=lambda x: (x["priority"], x["league"], x["name"]))
 
+        elapsed = int((time.perf_counter() - t0) * 1000)
+        latest_date = matches[0]["date"] if matches else ""
+        week_matches = [m for m in matches if _is_within_days(m["date"], days, now)]
+        active_this_week = bool(week_matches)
         broadcast_lines: List[str] = []
-        for m in matches[:4]:
+        for m in (week_matches if active_this_week else matches)[:4]:
             if m["team1_score"] >= m["team2_score"]:
                 broadcast_lines.append(
                     f"英雄联盟 {m['league']}（{m['date'][5:]}）：{m['team1_code']} {m['team1_score']}-{m['team2_score']} 战胜 {m['team2_code']}。"
@@ -704,11 +709,6 @@ def fetch_lol_data(days: int = 7, proxy_url: str = "") -> Tuple[Dict[str, Any], 
                 broadcast_lines.append(
                     f"英雄联盟 {m['league']}（{m['date'][5:]}）：{m['team2_code']} {m['team2_score']}-{m['team1_score']} 战胜 {m['team1_code']}。"
                 )
-
-        elapsed = int((time.perf_counter() - t0) * 1000)
-        latest_date = matches[0]["date"] if matches else ""
-        week_matches = [m for m in matches if _is_within_days(m["date"], days, now)]
-        active_this_week = bool(week_matches)
         detail = (
             f"近{days}天 {len(week_matches)}场赛果 · {len(rosters)}支LPL/LCK战队"
             if active_this_week
@@ -899,6 +899,8 @@ def fetch_epl_data(days: int = 7, proxy_url: str = "") -> Tuple[Dict[str, Any], 
 def _vlr_eta_within_days(eta: str, days: int) -> bool:
     s = (eta or "").lower().strip()
     if not s or "mo" in s or "y" in s:
+        return False
+    if not re.search(r"\d+\s*(?:w|d|h|m|s)", s):
         return False
     m_w = re.search(r"(\d+)\s*w", s)
     m_d = re.search(r"(\d+)\s*d", s)
