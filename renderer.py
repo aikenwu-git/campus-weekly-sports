@@ -733,19 +733,11 @@ class RenderManager:
                     shot_png = {"format": "png"}
                     shot_jpg = {"format": "jpeg", "quality": 90, "optimizeForSpeed": True}
 
-                    # Switch workers to 1280x720 (2.25x faster readback!) for fast-moving 3D stinger batches,
-                    # and 1920x1080 native (scale 1.5) for crisp static PNG keyframes!
-                    def _set_dpr(w: _HeadlessWorker, dpr: float) -> None:
-                        assert w.cdp is not None
-                        w.cdp.call(
-                            "Emulation.setDeviceMetricsOverride",
-                            {"width": 1280, "height": 720, "deviceScaleFactor": dpr, "mobile": False},
-                        )
-
+                    # Strictly keep ALL captures at uniform native 1920x1080 (dpr=1.5) so stinger -> hold
+                    # has 0.0000 pixel stretch/shift!
                     def _cap_worker(w: _HeadlessWorker) -> None:
                         nonlocal w_idx, done_caps
                         assert w.cdp is not None
-                        cur_dpr = 1.5
                         while not self._cancel_event.is_set() and not worker_error:
                             with w_lock:
                                 if w_idx >= len(work_items):
@@ -753,9 +745,6 @@ class RenderManager:
                                 kind, payload = work_items[w_idx]
                                 w_idx += 1
                             if kind == "key":
-                                if cur_dpr != 1.5:
-                                    _set_dpr(w, 1.5)
-                                    cur_dpr = 1.5
                                 ckey, sidx, seek_ms, lbl = payload
                                 w.cdp.eval_js(f"window.__exportApi.seekSegment({sidx}, {seek_ms})")
                                 shot = w.cdp.call("Page.captureScreenshot", shot_png)
@@ -772,9 +761,6 @@ class RenderManager:
                                     elapsed_sec=round(time.perf_counter() - t_start, 1),
                                 )
                             else:
-                                if cur_dpr != 1.0:
-                                    _set_dpr(w, 1.0)
-                                    cur_dpr = 1.0
                                 for tid, sidx, t_ms, lbl in payload:
                                     if self._cancel_event.is_set() or worker_error:
                                         return
@@ -991,41 +977,24 @@ class RenderManager:
                                 "-filter_complex", fc, "-map", "[vout]",
                                 "-frames:v", str(fcnt), *enc_args, *common_out_args, str(out_clip),
                             ]
-                        else:  # row_cascade: staggered 10-band horizontal cascade + optional header lock!
-                            lock_hdr = bool(p.get("lock_header", True))
-                            n_rows = 10
-                            hdr_h = 168
-                            foot_h = 62
-                            body_h = HEIGHT - hdr_h - foot_h  # 850px -> 10 rows of 85px
-                            row_h = body_h // n_rows
-                            # Build clean staggered xfade per horizontal band, then vstack!
-                            split_a = "".join(f"[a{r}]" for r in range(n_rows))
-                            split_b = "".join(f"[b{r}]" for r in range(n_rows))
-                            parts: List[str] = []
-                            if lock_hdr:
-                                parts.append(f"[0:v]{norm_vf},split={n_rows}{split_a};")
-                                parts.append(f"[1:v]{norm_vf},split={n_rows + 2}[bhdr][bfoot]{split_b};")
-                                parts.append(f"[bhdr]crop={WIDTH}:{hdr_h}:0:0,trim=duration={pad_dur:.4f},setpts=PTS-STARTPTS[vhdr];")
-                            else:
-                                parts.append(f"[0:v]{norm_vf},split={n_rows + 1}[ahdr]{split_a};")
-                                parts.append(f"[1:v]{norm_vf},split={n_rows + 2}[bhdr][bfoot]{split_b};")
-                                parts.append(f"[ahdr]crop={WIDTH}:{hdr_h}:0:0[ah];[bhdr]crop={WIDTH}:{hdr_h}:0:0[bh];")
-                                parts.append(f"[ah][bh]xfade=transition=fade:duration=0.35:offset=0.08[vhdr];")
-
-                            row_outs: List[str] = ["[vhdr]"]
-                            for r in range(n_rows):
-                                y0 = hdr_h + r * row_h
-                                off = 0.06 + r * 0.036
-                                tdur = 0.42
-                                parts.append(f"[a{r}]crop={WIDTH}:{row_h}:0:{y0}[ra{r}];")
-                                parts.append(f"[b{r}]crop={WIDTH}:{row_h}:0:{y0}[rb{r}];")
-                                parts.append(f"[ra{r}][rb{r}]xfade=transition=smoothleft:duration={tdur:.3f}:offset={off:.3f}[rv{r}];")
-                                row_outs.append(f"[rv{r}]")
-
-                            parts.append(f"[bfoot]crop={WIDTH}:{foot_h}:0:{HEIGHT - foot_h},trim=duration={pad_dur:.4f},setpts=PTS-STARTPTS[vfoot];")
-                            row_outs.append("[vfoot]")
-                            parts.append(f"{''.join(row_outs)}vstack=inputs={len(row_outs)},format=yuv420p[vout]")
-                            fc = "".join(parts)
+                        else:  # row_cascade: clean header dissolve + smooth unified body glide (zero text slicing!)
+                            hdr_h = 148
+                            foot_h = 56
+                            body_h = HEIGHT - hdr_h - foot_h  # 876px unified body region
+                            fc = (
+                                f"[0:v]{norm_vf},split=3[ah0][ab0][af0];"
+                                f"[1:v]{norm_vf},split=3[bh0][bb0][bf0];"
+                                f"[ah0]crop={WIDTH}:{hdr_h}:0:0[ah];"
+                                f"[bh0]crop={WIDTH}:{hdr_h}:0:0[bh];"
+                                f"[ah][bh]xfade=transition=fade:duration=0.30:offset=0.14[vhdr];"
+                                f"[ab0]crop={WIDTH}:{body_h}:0:{hdr_h}[ab];"
+                                f"[bb0]crop={WIDTH}:{body_h}:0:{hdr_h}[bb];"
+                                f"[ab][bb]xfade=transition=smoothleft:duration=0.58:offset=0.10[vbody];"
+                                f"[af0]crop={WIDTH}:{foot_h}:0:{HEIGHT - foot_h}[af];"
+                                f"[bf0]crop={WIDTH}:{foot_h}:0:{HEIGHT - foot_h}[bf];"
+                                f"[af][bf]xfade=transition=fade:duration=0.30:offset=0.14[vfoot];"
+                                f"[vhdr][vbody][vfoot]vstack=inputs=3,format=yuv420p[vout]"
+                            )
 
                             cmd = [
                                 ffmpeg_exe, "-y", "-hide_banner", "-loglevel", "error",

@@ -518,6 +518,13 @@
       border-radius: 0;
       border: none;
     }
+    /* In deterministic export mode, disable real-time CSS transitions (e.g. 0.35s pill color/stripe/glow)
+       so workers jumping across sports NEVER capture mid-transition stale colors from the previous slide,
+       while keeping all @keyframes 3D stinger animations 100% intact. */
+    body.export-mode .broadcast-canvas,
+    body.export-mode .broadcast-canvas * {
+      transition: none !important;
+    }
     .stage-viewport.bg-green .broadcast-canvas,
     .stage-viewport.bg-blue .broadcast-canvas {
       background: transparent;
@@ -4055,7 +4062,7 @@
       let stingerSwapped = false;
 
       function waitPaint() {
-        return new Promise(r => requestAnimationFrame(r));
+        return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
       }
 
       function pauseAndSeekSubtree(root, tMs) {
@@ -4068,11 +4075,56 @@
       }
 
       let fontsReadyFlag = false;
-      if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(() => { fontsReadyFlag = true; });
-      } else {
+      (async () => {
+        if (!document.fonts || !document.fonts.load) {
+          fontsReadyFlag = true;
+          return;
+        }
+        const specs = [
+          { desc: '400 32px "BroadcastDisplay"', sample: "NBA英超积分榜阿布扎比0123", url: "/fonts/SmileySans-Oblique.woff2", family: "BroadcastDisplay", weight: "100 900" },
+          { desc: '400 24px "SourceHanSansCN"',  sample: "校园体育快讯榜单赛果0123", url: "/fonts/SourceHanSansCN-Regular.otf", family: "SourceHanSansCN", weight: "100 600" },
+          { desc: '700 24px "SourceHanSansCN"',  sample: "校园体育快讯榜单赛果0123", url: "/fonts/SourceHanSansCN-Bold.otf", family: "SourceHanSansCN", weight: "700 900" },
+          { desc: '600 24px "MotorsportNum"',    sample: "0123456789:.-+NBAF1",      url: "/fonts/ChakraPetch-600.woff2", family: "MotorsportNum", weight: "100 700" },
+          { desc: '800 24px "MotorsportNum"',    sample: "0123456789:.-+NBAF1",      url: "/fonts/ChakraPetch-700.woff2", family: "MotorsportNum", weight: "800 900" },
+        ];
+        for (let attempt = 0; attempt < 5; attempt++) {
+          let allOk = true;
+          for (const sp of specs) {
+            try {
+              const res = await document.fonts.load(sp.desc, sp.sample);
+              const ok = res && res.some(f => f.status === "loaded");
+              if (!ok) {
+                allOk = false;
+                if (typeof FontFace === "function") {
+                  const ff = new FontFace(sp.family, `url("${sp.url}?r=${attempt}")`, { weight: sp.weight, style: "normal" });
+                  await ff.load();
+                  document.fonts.add(ff);
+                }
+              }
+            } catch (_) {
+              allOk = false;
+              if (typeof FontFace === "function") {
+                try {
+                  const ff = new FontFace(sp.family, `url("${sp.url}?r=${attempt}")`, { weight: sp.weight, style: "normal" });
+                  await ff.load();
+                  document.fonts.add(ff);
+                } catch (__) {}
+              }
+            }
+          }
+          await document.fonts.ready;
+          const loadedFamilies = new Set();
+          for (const f of document.fonts) {
+            if (f.status === "loaded") loadedFamilies.add(f.family.replace(/^["']|["']$/g, ""));
+          }
+          if (allOk || (loadedFamilies.has("BroadcastDisplay") && loadedFamilies.has("SourceHanSansCN") && loadedFamilies.has("MotorsportNum"))) {
+            break;
+          }
+          await new Promise(r => setTimeout(r, 150 * (attempt + 1)));
+        }
+        await waitPaint();
         fontsReadyFlag = true;
-      }
+      })();
 
       return {
         isReady() {

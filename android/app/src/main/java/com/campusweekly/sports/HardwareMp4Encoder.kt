@@ -313,48 +313,41 @@ class HardwareMp4Encoder(
                 return 1.0 - u * u * u;
             }
 
-            // Staggered 10-row wave entrance matching original broadcast CSS feel!
+            // Smooth header-steady broadcast board transition (zero text slicing across 2x2 cards or 8/10-row tables!)
             vec3 sampleStaggeredBoard(vec2 uv, float p, bool lockHeader, bool blendFromA) {
                 if (p >= 0.995) {
                     return texture2D(uTexB, uv).rgb;
                 }
-                // Top header bar (0.0 .. 0.155)
-                if (uv.y < 0.155) {
-                    if (lockHeader) return texture2D(uTexB, uv).rgb;
-                    if (p < 0.22) {
-                        float k = clamp(p / 0.22, 0.0, 1.0);
-                        vec2 ua = vec2(uv.x, uv.y - 0.008 * k);
-                        return mix(texture2D(uTexA, clamp(ua, 0.0, 1.0)).rgb, vec3(0.03, 0.04, 0.07), k * 0.85);
-                    } else {
-                        float e = easeOutCubic((p - 0.22) / 0.45);
-                        vec2 ub = vec2(uv.x, uv.y + 0.008 * (1.0 - e));
-                        return mix(vec3(0.03, 0.04, 0.07), texture2D(uTexB, clamp(ub, 0.0, 1.0)).rgb, e);
+                // Top header bar (0.0 .. 0.137 = 148px @ 1080p)
+                if (uv.y < 0.137) {
+                    if (blendFromA) {
+                        float e = easeOutCubic(clamp((p - 0.12) / 0.35, 0.0, 1.0));
+                        return mix(texture2D(uTexA, uv).rgb, texture2D(uTexB, uv).rgb, e);
                     }
+                    return texture2D(uTexB, uv).rgb;
                 }
-                // Footer bar (0.945 .. 1.0)
-                if (uv.y > 0.945) {
-                    float e = easeOutCubic(clamp((p - 0.18) / 0.45, 0.0, 1.0));
+                // Footer bar (0.948 .. 1.0)
+                if (uv.y > 0.948) {
+                    float e = easeOutCubic(clamp((p - 0.12) / 0.35, 0.0, 1.0));
                     return blendFromA ? mix(texture2D(uTexA, uv).rgb, texture2D(uTexB, uv).rgb, e) : texture2D(uTexB, uv).rgb;
                 }
 
-                // Body: 10 horizontal broadcast rows cascading top-to-bottom!
-                float rowIdx = floor(clamp((uv.y - 0.155) / 0.079, 0.0, 9.0));
-                if (blendFromA && p < 0.20) {
-                    // Quick smooth exit of outgoing board
-                    float k = clamp(p / 0.20, 0.0, 1.0);
+                // Smooth continuous top-to-bottom wave glide (no hard 85px band cuts!)
+                if (blendFromA && p < 0.18) {
+                    float k = clamp(p / 0.18, 0.0, 1.0);
                     float eOut = k * k;
-                    vec2 ua = vec2(uv.x + 0.022 * eOut, uv.y);
+                    vec2 ua = vec2(uv.x + 0.020 * eOut, uv.y);
                     vec3 cA = texture2D(uTexA, clamp(ua, 0.0, 1.0)).rgb;
-                    return mix(cA, vec3(0.03, 0.04, 0.07), eOut * 0.92);
+                    return mix(cA, vec3(0.028, 0.038, 0.068), eOut * 0.88);
                 }
 
-                float bodyP = blendFromA ? clamp((p - 0.18) / 0.82, 0.0, 1.0) : p;
-                float delay = rowIdx * 0.042;
-                float localT = clamp((bodyP - delay) / 0.56, 0.0, 1.0);
+                float bodyP = blendFromA ? clamp((p - 0.16) / 0.84, 0.0, 1.0) : p;
+                float normY = clamp((uv.y - 0.137) / 0.811, 0.0, 1.0);
+                float delay = normY * 0.28;
+                float localT = clamp((bodyP - delay) / 0.62, 0.0, 1.0);
                 float e = easeOutQuart(localT);
-                float xShift = (1.0 - e) * 0.046;
-                float yShift = (1.0 - e) * 0.008;
-                vec2 ub = vec2(uv.x - xShift, uv.y - yShift);
+                float xShift = (1.0 - e) * 0.036;
+                vec2 ub = vec2(uv.x - xShift, uv.y);
                 vec3 bgDark = vec3(0.028, 0.038, 0.068);
                 if (ub.x < 0.0 || ub.x > 1.0) return bgDark;
                 vec3 cB = texture2D(uTexB, clamp(ub, 0.0, 1.0)).rgb;

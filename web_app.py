@@ -148,9 +148,33 @@ def _pick_folder_dialog(initial_dir: str) -> str:
 
 _STATE_LOCK = threading.Lock()
 _FONT_CACHE: Dict[str, bytes] = {}
+_FONT_CACHE_LOCK = threading.Lock()
 _HAS_CLIENT = False
 _LAST_HEARTBEAT = 0.0
 _BYE_AT: Optional[float] = None
+
+
+class BroadcastHTTPServer(ThreadingHTTPServer):
+    """High-backlog multi-threaded HTTP server so 6 parallel render workers never drop font/logo requests."""
+    allow_reuse_address = True
+    request_queue_size = 128
+    daemon_threads = True
+
+
+def _prewarm_font_cache() -> None:
+    fonts_dir = WEB_DIR / "fonts"
+    if not fonts_dir.is_dir():
+        return
+    with _FONT_CACHE_LOCK:
+        for fp in fonts_dir.iterdir():
+            if fp.is_file() and fp.name not in _FONT_CACHE:
+                try:
+                    _FONT_CACHE[fp.name] = fp.read_bytes()
+                except Exception:
+                    pass
+
+
+_prewarm_font_cache()
 
 
 def _json_response(handler: BaseHTTPRequestHandler, data: Dict[str, Any], status: int = 200) -> None:
@@ -247,10 +271,11 @@ class SportsWorkbenchHandler(BaseHTTPRequestHandler):
                 ".otf": "font/otf",
                 ".ttf": "font/ttf",
             }.get(font_file.suffix.lower(), "application/octet-stream")
-            content = _FONT_CACHE.get(fname)
-            if content is None:
-                content = font_file.read_bytes()
-                _FONT_CACHE[fname] = content
+            with _FONT_CACHE_LOCK:
+                content = _FONT_CACHE.get(fname)
+                if content is None:
+                    content = font_file.read_bytes()
+                    _FONT_CACHE[fname] = content
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(content)))
@@ -484,15 +509,12 @@ def main() -> int:
     args = parser.parse_args()
 
     global _SERVER_URL
-    ThreadingHTTPServer.allow_reuse_address = True
-    ThreadingHTTPServer.request_queue_size = 128
-    ThreadingHTTPServer.daemon_threads = True
     chosen_port = args.port
     url = f"http://{args.host}:{chosen_port}"
     _SERVER_URL = url
-    server: Optional[ThreadingHTTPServer] = None
+    server: Optional[BroadcastHTTPServer] = None
     try:
-        server = ThreadingHTTPServer((args.host, chosen_port), SportsWorkbenchHandler)
+        server = BroadcastHTTPServer((args.host, chosen_port), SportsWorkbenchHandler)
     except OSError:
         # Check if existing server on default port lacks FFmpeg while THIS launch has FFmpeg!
         reuse_existing = True
@@ -517,7 +539,7 @@ def main() -> int:
         # Bind next free port so full-FFmpeg EXE never gets shadowed by an older lite instance
         for cand_port in range(chosen_port + 1, chosen_port + 20):
             try:
-                server = ThreadingHTTPServer((args.host, cand_port), SportsWorkbenchHandler)
+                server = BroadcastHTTPServer((args.host, cand_port), SportsWorkbenchHandler)
                 chosen_port = cand_port
                 url = f"http://{args.host}:{chosen_port}"
                 _SERVER_URL = url
