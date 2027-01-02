@@ -1106,6 +1106,48 @@
       text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
     }
 
+    /* Pure transparent isolation mode for Android GPU 3D monolith badge capture */
+    html.badge-capture-only,
+    html.badge-capture-only body,
+    html.badge-capture-only .layout,
+    html.badge-capture-only .stage-panel,
+    html.badge-capture-only .stage-viewport,
+    html.badge-capture-only .broadcast-canvas,
+    html.badge-capture-only .broadcast-canvas::before,
+    html.badge-capture-only .broadcast-canvas::after {
+      background: transparent !important;
+      background-color: transparent !important;
+      background-image: none !important;
+      box-shadow: none !important;
+      border: none !important;
+    }
+    html.badge-capture-only .broadcast-canvas > :not(#bcStinger),
+    html.badge-capture-only .stinger-door,
+    html.badge-capture-only .stinger-chamber-fx {
+      display: none !important;
+      opacity: 0 !important;
+    }
+    html.badge-capture-only #bcStinger {
+      opacity: 1 !important;
+      visibility: visible !important;
+      background: transparent !important;
+    }
+    html.badge-capture-only .stinger-monolith-wrap {
+      opacity: 1 !important;
+      transform: translate3d(0, 0, 0) scale(1.02) !important;
+      animation: none !important;
+    }
+    html.badge-capture-only .stinger-typo {
+      opacity: 1 !important;
+      transform: translate3d(0, 0, 0) !important;
+      animation: none !important;
+    }
+    html.badge-capture-only .stinger-rule {
+      opacity: 1 !important;
+      transform: scaleX(1) !important;
+      animation: none !important;
+    }
+
     /* =====================================================================
        OPENING TITLE BUMPER ("校园体育新闻" 3s HOLD) & SLOW FADE-TO-BLACK OUTRO
        ===================================================================== */
@@ -2470,17 +2512,17 @@
           </div>
         </div>
 
-        <div class="render-progress-box" id="renderProgressBox">
-          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:700;color:#1e3a8a;">
-            <span id="renderStatusLabel">准备渲染…</span>
-            <span id="renderPercentLabel">0%</span>
+        <div class="render-progress-box" id="renderProgressBox" style="overflow:hidden;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;font-size:12.5px;font-weight:700;color:#1e3a8a;">
+            <span id="renderStatusLabel" style="flex:1;min-width:0;overflow-wrap:anywhere;word-break:break-all;line-height:1.45;">准备渲染…</span>
+            <span id="renderPercentLabel" style="flex-shrink:0;white-space:nowrap;">0%</span>
           </div>
           <div class="render-progress-track">
             <div class="render-progress-bar" id="renderProgressBar"></div>
           </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#475569;">
-            <span id="renderDetailLabel">正在初始化离屏 1080p 渲染通道</span>
-            <button class="btn btn-subtle btn-sm" id="renderCancelBtn" style="padding:4px 10px;font-size:11px;" onclick="cancelVideoExport()">取消渲染</button>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:#475569;">
+            <span id="renderDetailLabel" style="flex:1;min-width:0;overflow-wrap:anywhere;">正在初始化离屏 1080p 渲染通道</span>
+            <button class="btn btn-subtle btn-sm" id="renderCancelBtn" style="padding:4px 10px;font-size:11px;flex-shrink:0;" onclick="cancelVideoExport()">取消渲染</button>
           </div>
         </div>
 
@@ -4035,6 +4077,36 @@
       return {
         isReady() {
           return Boolean(sportsData && fontsReadyFlag);
+        },
+
+        async showStingerBadgeOnly(slideIdx) {
+          const slide = SLIDES[slideIdx] || SLIDES[0];
+          const logoMeta = SPORT_LOGOS[slide.sportKey] || SPORT_LOGOS.f1;
+          const stinger = document.getElementById("bcStinger");
+          const canvasEl = document.getElementById("broadcastCanvas");
+          canvasEl.classList.remove("stinger-active");
+          stinger.classList.remove("playing");
+          stinger.style.setProperty("--stinger-color", logoMeta.color);
+          stinger.style.setProperty("--stinger-glow", slide.glow || "rgba(225, 6, 0, 0.28)");
+          document.getElementById("stingerEmblem").innerHTML = `<img src="${logoMeta.logo}" alt="" />`;
+          document.getElementById("stingerTitle").textContent = logoMeta.title;
+          document.getElementById("stingerSub").textContent = logoMeta.sub;
+          document.documentElement.classList.add("badge-capture-only");
+          // Wait for sport logo image to finish decoding before capturing
+          const img = document.querySelector("#stingerEmblem img");
+          if (img && !img.complete) {
+            await new Promise(res => { img.onload = res; img.onerror = res; setTimeout(res, 1500); });
+          }
+          await waitPaint();
+          await waitPaint();
+          return true;
+        },
+
+        async restoreFromBadgeOnly() {
+          document.documentElement.classList.remove("badge-capture-only");
+          activeSegIdx = -1;
+          await waitPaint();
+          return true;
         },
 
         async prepare(opts) {

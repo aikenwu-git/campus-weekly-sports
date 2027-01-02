@@ -1,0 +1,228 @@
+/* Material 3 Expressive Mobile UI for Android WebView (Campus Weekly Sports) */
+:root {
+  --m3-surface: #f3f5fa;
+  --m3-card: #ffffff;
+  --m3-tonal-red: #ffe4e6;
+  --m3-tonal-red-ink: #b91c1c;
+  --m3-ease: cubic-bezier(0.05, 0.7, 0.1, 1.0);
+  --m3-ease-std: cubic-bezier(0.2, 0, 0, 1);
+}
+
+html.modal-locked,
+body.modal-locked {
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+}
+
+/* True edge-to-edge immersive landscape broadcast mode on Android */
+body.android-fs {
+  background: #000000 !important;
+  overflow: hidden !important;
+}
+body.android-fs .layout {
+  display: block !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: 100vw !important;
+}
+body.android-fs .sidebar,
+body.android-fs .stage-topbar,
+body.android-fs .stage-foot,
+body.android-fs .top-progress-rail {
+  display: none !important;
+}
+body.android-fs .stage-panel {
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: #000000 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  padding: 0 !important;
+}
+body.android-fs .stage-viewport {
+  width: 100vw !important;
+  height: 100vh !important;
+  max-height: none !important;
+  border-radius: 0 !important;
+  background: #000000 !important;
+}
+
+/* Floating exit pill in Android fullscreen */
+#androidFsExitBtn {
+  display: none;
+  position: fixed;
+  top: 14px;
+  right: 16px;
+  z-index: 9999;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(15, 23, 42, 0.68);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+}
+body.android-fs #androidFsExitBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+@media (max-width: 960px) {
+  body:not(.android-fs), html {
+    height: auto !important;
+    min-height: 100%;
+    overflow-y: auto !important;
+    background: var(--m3-surface) !important;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body:not(.android-fs) .layout {
+    display: flex !important;
+    flex-direction: column-reverse !important;
+    height: auto !important;
+    min-height: 100vh;
+    padding: 10px 12px 24px !important;
+    gap: 12px !important;
+    max-width: 100% !important;
+  }
+
+  body:not(.android-fs) .panel {
+    background: var(--m3-card) !important;
+    border: 1px solid rgba(15, 23, 42, 0.06) !important;
+    border-radius: 24px !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px -8px rgba(15, 23, 42, 0.08) !important;
+  }
+
+  body:not(.android-fs) .stage-panel {
+    width: 100% !important;
+    padding: 12px !important;
+    gap: 10px !important;
+  }
+
+  body:not(.android-fs) .stage-topbar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  body:not(.android-fs) .stage-viewport {
+    width: 100% !important;
+    aspect-ratio: 16 / 9 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    flex: none !important;
+    border-radius: 16px !important;
+    overflow: hidden;
+  }
+
+  body:not(.android-fs) .sidebar {
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 16px !important;
+    gap: 12px !important;
+  }
+
+  body:not(.android-fs) .btn {
+    border-radius: 999px !important;
+    transition: transform 0.16s var(--m3-ease-std), background-color 0.2s !important;
+  }
+  body:not(.android-fs) .btn:active {
+    transform: scale(0.97) !important;
+  }
+
+  body:not(.android-fs) .slide-list {
+    max-height: 300px !important;
+    overscroll-behavior: contain;
+  }
+
+  /* Material 3 Bottom Sheet Modals — ZERO blur flicker & ZERO background scroll bleed */
+  .modal-backdrop {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: rgba(15, 23, 42, 0.46) !important;
+    padding: 0 !important;
+    align-items: flex-end !important;
+    touch-action: none !important;
+    transition: opacity 0.22s var(--m3-ease-std) !important;
+  }
+
+  .modal {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 86vh !important;
+    border-radius: 28px 28px 0 0 !important;
+    border: none !important;
+    box-shadow: 0 -8px 36px rgba(15, 23, 42, 0.18) !important;
+    transform: translate3d(0, 32px, 0) !important;
+    opacity: 0 !important;
+    transition: transform 0.28s var(--m3-ease), opacity 0.2s var(--m3-ease-std) !important;
+    will-change: transform, opacity;
+  }
+  .modal-backdrop.open .modal {
+    transform: translate3d(0, 0, 0) !important;
+    opacity: 1 !important;
+  }
+
+  .modal-body,
+  .tab-pane,
+  .modal-scroll {
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y !important;
+  }
+
+  /* Compact Centered Material 3 Snackbar Toast */
+  .toast {
+    top: auto !important;
+    bottom: 20px !important;
+    left: 16px !important;
+    right: 16px !important;
+    margin: 0 auto !important;
+    width: fit-content !important;
+    max-width: calc(100vw - 32px) !important;
+    height: auto !important;
+    padding: 11px 18px !important;
+    border-radius: 999px !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: #1e293b !important;
+    color: #f8fafc !important;
+    text-align: center !important;
+    white-space: normal !important;
+  }
+
+  /* Hide PC-only folder picker buttons on Android */
+  #pickDirBtn,
+  #resetDirBtn,
+  #applyDirBtn,
+  button[onclick*="resetExportDir"] {
+    display: none !important;
+  }
+
+  #renderProgressBox {
+    overflow: hidden !important;
+    max-width: 100% !important;
+  }
+
+  #renderStatusLabel {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-all !important;
+  }
+
+  #renderPercentLabel {
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+    margin-left: 8px !important;
+  }
+
+  #exportDirInput {
+    pointer-events: none;
+    opacity: 0.85;
+  }
+}

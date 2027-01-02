@@ -62,6 +62,7 @@
 | 🪟 **Windows 完整单文件版** | `CampusWeeklySports-*-win64-full-ffmpeg.exe` | **强烈推荐**：单文件内置原生便携 FFmpeg 与离线字体，放到桌面双击即可满速启用 **6 路并发 + 静帧零重编码拼接** 导出 1080p MP4 |
 | 🪟 **Windows 轻量单文件版** | `CampusWeeklySports-*-win64-portable-lite.exe` | 体积小巧，不含 FFmpeg，适合快速预览与全屏播报（导出默认走浏览器内置 H.264） |
 | 🪟 **Windows 完整压缩包版** | `CampusWeeklySports-*-win64-full.zip` | 解压即用，包含 EXE 与外置 `tools/ffmpeg.exe`（免单文件自解压，启动更快） |
+| 🤖 **Android 手机版 (APK)** | `CampusWeeklySports-*-android.apk` | **安卓 8.0+ 原生客户端**：Material 3 适配 + 自适应图标 + 横屏全屏播报 + 内置 GPU 硬件编码，约 30 秒极速导出 1080p60 MP4 直存相册 |
 | 🐧 **Linux 完整 / 轻量版 (x86_64)** | `CampusWeeklySports-*-linux-x86_64-full.tar.gz` / `.zip` / `lite.tar.gz` | 独立二进制可执行文件，完整版内置静态 FFmpeg |
 | 📦 **全平台源码绿色版** | `CampusWeeklySports-*-portable-source.zip` | 零 `pip` 依赖、含离线字体与脚本，支持 Windows / macOS（含 `.command` 启动器）/ Linux |
 
